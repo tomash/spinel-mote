@@ -1,0 +1,3 @@
+# Both firmwares build their own code at -O2 for the timed runs (the
+# prebuilt spinel runtime archive is -O2 already; see tools/build-rt.sh).
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
