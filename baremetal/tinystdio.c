@@ -201,3 +201,15 @@ int lstat(const char *p, struct stat *st) { (void)p; (void)st; errno = ENOSYS; r
    static reent. */
 #include <reent.h>
 struct _reent *__getreent(void) { return _impure_ptr; }
+
+/* Upstream's startup closes the fd-0 hole with pipe()+dup2(); there are no
+ * fds to fill on the board, so both fail and the step is skipped. */
+int pipe(int fd[2]) { (void)fd; errno = ENOSYS; return -1; }
+int dup2(int a, int b) { (void)a; (void)b; errno = ENOSYS; return -1; }
+
+/* Fiber ids are a 64-bit atomic counter; rv32imac and Cortex-M3 have no
+ * 64-bit atomics and libatomic is not linked. One core, no preemption of
+ * Ruby code: a plain add is atomic enough. */
+unsigned long long __atomic_fetch_add_8(volatile void *p, unsigned long long v, int order) {
+  (void)order; volatile unsigned long long *q = p; unsigned long long old = *q; *q = old + v; return old;
+}

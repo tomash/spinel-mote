@@ -6,3 +6,7 @@
 #include <stdlib.h>
 #define getenv(name) ((char *)0)
 #endif
+/* newlib's sys/wait.h has no WCOREDUMP; no processes on the board anyway */
+#ifndef WCOREDUMP
+#define WCOREDUMP(status) 0
+#endif

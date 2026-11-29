@@ -67,7 +67,8 @@ rest of the 20 KB).
 | pin move to upstream `0e124f742` (same flags) | 34 268 | 48 376 | 12 692 |
 | packed builtin class table, id caches sized to the ids | 30 068 | 44 180 | 12 116 |
 | 3 `tiny` preset + 56-byte `jmp_buf` (image without constructors, see below) | 28 576 | 41 636 | 3 580 |
-| constructors kept and run (correct image), GC stats out under `SP_NO_GC_PHASES` | **32 864** | **44 224** | **4 336** |
+| constructors kept and run (correct image), GC stats out under `SP_NO_GC_PHASES` | 32 864 | 44 224 | 4 336 |
+| rebase onto master `862f66d19` (2026-11-29; see below) | **32 964** | **44 528** | **4 260** |
 
 ### Pin move to `0e124f742` (2026-11-14)
 
@@ -167,8 +168,23 @@ What the first runs found, all of which the board would have hit:
   layer (`tinystdio.c`) returns newlib's static reent.
 - **No collection before 256 KB.** The first trigger was 256 KB of
   allocation, so a 16 KB heap ran out first. `mcu-trim` adds
-  `SP_GC_THRESHOLD_KB`, `SP_GC_THRESHOLD_CAP_KB` and `SP_GC_STR_MAJOR_KB`;
-  `tiny` sets 2, 4 and 4.
+  `SP_GC_THRESHOLD_KB` (first trigger) and build-time defaults for
+  upstream's headroom (`SP_GC_HEADROOM_KB`: the trigger is the survivors
+  plus at most that) and for the old generation's slack before a forced
+  full collection (`SP_GC_OLD_GROWTH_SLACK_KB`, 4 MB upstream); `tiny`
+  sets 2, 4 and 4. (Before the rebase: a threshold cap and a string-heap
+  major knob, which upstream's headroom and the removed string heap
+  replaced.)
+- **After the rebase onto `862f66d19`** four things broke and are fixed:
+  the new startup code calls `pipe`/`dup2` and `WCOREDUMP`, and fiber ids
+  are a 64-bit atomic (board stubs in `tinystdio.c`/`noenv.h`); the
+  `SPINEL_GC_HEADROOM_KB` reader zeroed the build default when the
+  variable was unset; garbage promoted during a deep recursion waited for
+  the 4 MB slack, while hash-table mallocs (which never collect) failed
+  (`app/qemu/gc.rb`); and two new tables escaped the knobs: the sized
+  allocation fronts kept the slab's 2 KB per-worker table under
+  `SP_NO_SLAB`, and a 256 B exception-hierarchy index ignored
+  `SP_EXC_NAME_CACHE=0`.
 - **Out of memory crashed.** The `SP_NO_SLAB` stubs had dropped the
   allocator's NULL check (a `memset` through NULL); fixed in `mcu-trim`.
 - **Soft-float came back** with the retune hook: the `[gc]` stats line's
