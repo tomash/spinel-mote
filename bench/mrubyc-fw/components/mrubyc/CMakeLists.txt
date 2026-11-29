@@ -8,6 +8,9 @@ list(TRANSFORM srcs PREPEND ${M}/src/)
 idf_component_register(SRCS ${srcs} ${CMAKE_CURRENT_LIST_DIR}/hal/hal.c
                        INCLUDE_DIRS hal ${M}/src
                        REQUIRES driver esp_driver_gptimer)
+# Defaults are 255 symbols and no extended operands; the size sweep's
+# 400-method programs need both.
+target_compile_definitions(${COMPONENT_LIB} PUBLIC MAX_SYMBOLS_COUNT=1024 MRBC_SUPPORT_OP_EXT)
 if(DEFINED ENV{MEMPROF})
   target_compile_definitions(${COMPONENT_LIB} PUBLIC MRBC_USE_ALLOC_PROF)
 endif()
