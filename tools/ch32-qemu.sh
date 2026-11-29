@@ -11,7 +11,9 @@
 # Usage: RT_DIR=build/rt-riscv32imac-tiny tools/ch32-qemu.sh [app.rb ...]
 # Environment: as tools/ch32-size.sh (SPINEL_SRC, SPINEL_PRESET, SPINEL_FLAGS,
 #   APP_DEFS, RT_DIR), plus QEMU_HEAP_KB (forces one heap size for all).
-# A test declares a bigger heap with `# qemu-heap-kb: N` in its first lines.
+# A test declares a bigger heap with `# qemu-heap-kb: N` in its first lines,
+# and `# qemu-expect-trap` when it must end in a trap (--exceptions=abort:
+# an uncaught raise); it passes on a non-zero exit with matching output.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 QEMU="${QEMU:-$(command -v qemu-riscv32-static || command -v qemu-riscv32)}"
@@ -36,7 +38,11 @@ for rb in "$@"; do
   build_one "$rb" "$heap"
   out="$ROOT/build/ch32/$b.qemu.out"
   timeout 60 "$QEMU" "$ROOT/build/ch32/$b.elf" > "$out" 2>&1; rc=$?
-  if [[ $rc -eq 0 ]] && cmp -s "$out" "$rb.expected"; then
+  # (a trap makes timeout add its own "dumped core" line: not the program's)
+  sed -i '/^timeout: the monitored command dumped core$/d' "$out"
+  trap_ok=0; sed -n '1,10p' "$rb" | grep -q '^# qemu-expect-trap' && trap_ok=1
+  if { [[ $trap_ok -eq 0 && $rc -eq 0 ]] || [[ $trap_ok -eq 1 && $rc -ne 0 && $rc -ne 124 ]]; } &&
+     cmp -s "$out" "$rb.expected"; then
     echo "PASS $b (heap ${heap} KB)"; pass=$((pass+1))
   else
     echo "FAIL $b (exit $rc, heap ${heap} KB)"; diff "$rb.expected" "$out" | head -8; fail=$((fail+1))
