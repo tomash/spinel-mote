@@ -305,3 +305,13 @@ Now 45.9 KB / 4.5 KB. Still full-size: `p a, b` with several arguments
 (the values can be of any type the program has) and any program with a
 Hash or a mixed-type value. Checked: the 597 corpus tests that get the new
 flag behave as with the full hooks; `app/qemu/split.rb` passes.
+
+### Empty containers (2026-11-29, spinel `mcu-trim` ad17b5fdf)
+
+Every Hash constructor and the Integer/Float Array ones started with 16
+slots. `SP_HASH_INIT_CAP` / `SP_ARRAY_INIT_CAP` make that a knob; `tiny`
+sets 4 (the smallest table spinel already sizes for literals). Heap, qemu
+rv32: `{}` 488 → 200 B. Literals (`{"a" => 1}` 140 B, `[1, 2]` 84 B) were
+already sized to their contents and don't change. `app/qemu/containers.rb`
+grows a Hash, a counting `Hash.new(0)` and both Array kinds past their
+first tables.
