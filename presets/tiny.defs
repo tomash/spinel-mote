@@ -55,3 +55,6 @@ SP_CLASS_NAME_HASH=0
 SP_GC_THRESHOLD_KB=2
 SP_GC_HEADROOM_KB=4
 SP_GC_OLD_GROWTH_SLACK_KB=4
+# String#inspect without the 16 KB Unicode category table: unassigned
+# codepoints print as themselves (spinel mcu-trim SP_STR_INSPECT_UNICODE).
+SP_STR_INSPECT_UNICODE=0

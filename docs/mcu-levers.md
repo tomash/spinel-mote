@@ -289,3 +289,19 @@ Generated app TU 16.1 KB, `sp_exc` 10.9 KB, `sp_gc` 7.3 KB, `sp_poly_cold`
 5.0 KB, `sp_cold` 1.6 KB, tiny stdio 1.2 KB, `sp_io` 1.1 KB, `qsort` 0.9 KB
 (the mark), 64-bit divide 1.6 KB (`sp_gc_collect`, the formatter's 64-bit
 path).
+
+### `String#split`: 114 KB → 13 KB (2026-11-29, spinel `mcu-trim` ff3aaf96c)
+
+`"a b c".split(" ")` on the CH32 build took 147.6 KB of flash and 7.3 KB of
+static RAM, against 33.0 KB / 4.1 KB without it. Three causes:
+
+| cause | fix | flash |
+|---|---|---:|
+| any Array type installed the generic `inspect`/`to_s` hooks, which name every builtin class (Complex, Time, JSON, bignum, float formatting) | the compiler marks programs whose only containers are Integer/Float/String Arrays (`SP_TU_FLAT_ARRAYS_ONLY`); their header installs small hooks for those three | −85 KB |
+| `String#inspect` looks up a 16 KB Unicode general-category table to pick `\u` escapes | `SP_STR_INSPECT_UNICODE=0` in `tiny`: stable classes stay escaped, unassigned codepoints print as themselves | −16.7 KB |
+| Array growth (`sp_pl_realloc`) took the slab's free path under `SP_NO_SLAB`, keeping its 2 KB per-worker table in RAM | plain `realloc` | (RAM −2.8 KB with the above) |
+
+Now 45.9 KB / 4.5 KB. Still full-size: `p a, b` with several arguments
+(the values can be of any type the program has) and any program with a
+Hash or a mixed-type value. Checked: the 597 corpus tests that get the new
+flag behave as with the full hooks; `app/qemu/split.rb` passes.
