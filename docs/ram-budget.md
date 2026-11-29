@@ -37,8 +37,8 @@ and linked behind the board's USB bootloader. Symbol sizes come from
 
 The heap's peak doesn't grow with run time: 3 rounds and 30 rounds of the
 blink loop both peak at 2 736 B. The collector runs after 2 KB of
-allocation and its trigger never floats above 4 KB (`SP_GC_THRESHOLD_KB`,
-`SP_GC_THRESHOLD_CAP_KB`), so garbage cannot pile up.
+allocation and its trigger never floats more than 4 KB above the live set
+(`SP_GC_THRESHOLD_KB`, `SP_GC_HEADROOM_KB`), so garbage cannot pile up.
 
 Heap and stack peaks were measured by running the same program (LED calls
 stubbed) in qemu-riscv32 with a painted stack and an instrumented `sbrk`.
@@ -50,6 +50,11 @@ That target is also 32-bit, built with the same preset and runtime.
 | `app/qemu/inspect.rb` | Array/Hash `inspect` | 3 668 | 828 |
 | `app/qemu/exc.rb` | 9 rescue scenarios, nested rescue 6 deep, retry, catch/throw | 6 732 | 5 616 |
 | `app/qemu/procs.rb` | 3- to 40-argument calls, a 20-parameter lambda, splats | 9 640 | 2 144 |
+
+> **Numbers below are from spinel `c3d2b68cc` (before the 2026-11-29 rebase
+> onto upstream master).** After it the STM32 blink is 46 437 B flash /
+> 4 312 B static RAM (+32 B: the root Fiber struct grew 8 B and a few words
+> moved); the breakdown is otherwise the same.
 
 ## 2. The 4 280 bytes, by Ruby feature
 

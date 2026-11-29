@@ -6,6 +6,9 @@
 #include <sys/types.h>
 typedef struct { int dd_fd; } DIR;
 struct dirent { ino_t d_ino; unsigned char d_type; char d_name[256]; };
+#ifndef NAME_MAX
+#define NAME_MAX 255
+#endif
 #define DT_UNKNOWN 0
 #define DT_DIR 4
 #define DT_REG 8
