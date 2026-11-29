@@ -58,3 +58,7 @@ SP_GC_OLD_GROWTH_SLACK_KB=4
 # String#inspect without the 16 KB Unicode category table: unassigned
 # codepoints print as themselves (spinel mcu-trim SP_STR_INSPECT_UNICODE).
 SP_STR_INSPECT_UNICODE=0
+# Empty Hash / Integer and Float Array start at 4 slots instead of 16
+# (spinel mcu-trim SP_HASH_INIT_CAP / SP_ARRAY_INIT_CAP): {} 488 B -> ~150 B.
+SP_HASH_INIT_CAP=4
+SP_ARRAY_INIT_CAP=4
