@@ -4,5 +4,5 @@ def fib(n)
 end
 
 def bench
-  fib(24)
+  fib(opaque(24))
 end

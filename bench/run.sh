@@ -58,10 +58,11 @@ run_one() {  # rt name pass
     "$(echo "$line" | cut -d' ' -f3-)" "$bin" "$mem" "$sz" | tee -a "$OUT/results.tsv"
 }
 
+WANT_MEMPROF="${MEMPROF:-0}"; unset MEMPROF
 for name in "${benches[@]}"; do
   for rt in ${RUNTIMES:-spinel mrubyc}; do
     run_one "$rt" "$name" ""
-    if [[ $rt == mrubyc && "${MEMPROF:-0}" == 1 ]]; then
+    if [[ $rt == mrubyc && "$WANT_MEMPROF" == 1 ]]; then
       MEMPROF=1 run_one mrubyc "$name" memprof
     fi
   done

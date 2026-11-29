@@ -1,3 +1,4 @@
-# mruby/c: now_us is a C method (main.c); memory is reported from C.
+# mruby/c: now_us and opaque are C methods (mrubyc-fw/main/main.c);
+# memory is reported from C.
 def bench_done
 end

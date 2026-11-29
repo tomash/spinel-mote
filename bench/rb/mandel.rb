@@ -1,10 +1,11 @@
 # Float arithmetic: Mandelbrot iteration count over a small grid.
 def bench
   count = 0
+  size = opaque(32)
   py = 0
-  while py < 32
+  while py < size
     px = 0
-    while px < 32
+    while px < size
       cr = px * 3.0 / 32 - 2.0
       ci = py * 2.0 / 32 - 1.0
       zr = 0.0

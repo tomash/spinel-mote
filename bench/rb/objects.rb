@@ -15,7 +15,8 @@ def bench
   v = Vec.new(0, 0)
   d = Vec.new(1, 2)
   i = 0
-  while i < 20_000
+  n = opaque(20_000)
+  while i < n
     v = v.add(d)
     i += 1
   end

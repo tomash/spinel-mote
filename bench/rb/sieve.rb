@@ -19,6 +19,6 @@ end
 
 def bench
   total = 0
-  5.times { total += sieve(8000) }
+  5.times { total += sieve(opaque(8000)) }
   total
 end

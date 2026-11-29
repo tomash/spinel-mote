@@ -1,8 +1,9 @@
-# Block iteration over arrays: each, map, select, inject.
+# Block iteration over arrays: map, select, each (mruby/c has no inject).
 def bench
   a = []
   i = 0
-  while i < 2000
+  n = opaque(2000)
+  while i < n
     a << i
     i += 1
   end
@@ -10,7 +11,7 @@ def bench
   10.times do
     b = a.map { |x| x * 3 }
     c = b.select { |x| x % 2 == 0 }
-    r += c.inject(0) { |s, x| s + x }
+    c.each { |x| r += x }
   end
   r % 1_000_003
 end
