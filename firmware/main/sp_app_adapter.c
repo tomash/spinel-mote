@@ -12,7 +12,10 @@
  * CONFIG_ESP_MAIN_TASK_STACK_SIZE, see sdkconfig.defaults).
  */
 
+#include <stdio.h>
+#include <stdlib.h>
 #include "esp_log.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "board.h"
 
@@ -20,6 +23,7 @@
  * generated app.c (same component) already compiles them once. Just
  * declare what we call. */
 int main(int argc, char **argv);
+void sp_alloc_floors_from_env(void);   /* lib/sp_alloc.c */
 
 void app_main(void)
 {
@@ -31,6 +35,23 @@ void app_main(void)
        it (app/wifi_status_dualcore.sdkconfig.esp32). */
     ESP_LOGI("spinel", "spinel app_main: calling generated main() on core %d",
              xPortGetCoreID());
+    /* GC trigger: spinel's default first-collection threshold is 256 KB,
+       sized for hosts. A C3 has ~250 KB of heap free here, so allocating
+       programs ran out of memory before the first collection. Seed the
+       threshold from the free heap (a quarter of it, 16..256 KB) unless the
+       environment already says otherwise. The RT reads the variable in a
+       constructor (before app_main), so re-run its reader after setenv. */
+    {
+        size_t kb = esp_get_free_heap_size() / 4 / 1024;
+        if (kb < 16) kb = 16;
+        if (kb > 256) kb = 256;
+        char v[12];
+        snprintf(v, sizeof v, "%u", (unsigned)kb);
+        setenv("SPINEL_GC_THRESHOLD_KB", v, 0);
+        sp_alloc_floors_from_env();
+        ESP_LOGI("spinel", "GC threshold %s KB (free heap %u)",
+                 getenv("SPINEL_GC_THRESHOLD_KB"), (unsigned)esp_get_free_heap_size());
+    }
     /* argc=0/argv=NULL: no ARGV on target; spinel's TU only stashes them. */
     int rc = main(0, NULL);
     ESP_LOGI("spinel", "spinel app: main() returned %d", rc);

@@ -1,0 +1,7 @@
+# Matched to firmware/ (the spinel side) so the comparison is like for like:
+# same IDF, -Os, task watchdog off for long Ruby loops, 4 MB flash.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_ESP_TASK_WDT_EN=n
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
