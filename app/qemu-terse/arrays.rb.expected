@@ -1,0 +1,11 @@
+6
+1
+30
+10
+20
+[3, 1, 2, 7]
+[1, 2, 3, 7]
+max 7, all [3, 1, 2, 7]
+led,button,buzzer
+["led", "button", "buzzer"]
+15
