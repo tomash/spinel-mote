@@ -341,3 +341,14 @@ the same, 5 different, all of that kind.
 
 The last two still reach the numeric tower (Complex, Rational, bignum)
 through arithmetic and comparison on untyped values.
+
+### Rebase onto upstream master (2026-11-30, spinel `mcu-trim` 654de44a8)
+
+669 upstream commits; the nine MCU commits applied cleanly. Upstream's
+FrozenError message for a Hash had started naming `sp_poly_inspect` directly,
+which put the render bank back into every Hash program; it now goes through
+the program's hook. qemu suite 7/7 (`spread_wide` passes: the 16-element
+auto-splat fix, matz/spinel#12914, is upstream). CH32 tiny: empty 28.6 KB
+(was 33.0), Hash literal + puts 58.6 KB, counter 64.5 KB; the two programs
+with arithmetic on untyped values grew with upstream (162.2 and 198.5 KB).
+STM32 blink 45.8 KB, hello 44.8 KB.
