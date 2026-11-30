@@ -1,4 +1,4 @@
-# --exceptions=abort, SP_EXC_TERSE: flat Arrays that are never boxed take
+# --exceptions=abort (short report): flat Arrays that are never boxed take
 # no render hooks; their typed inspect / to_s / iteration still work.
 a = [3, 1, 2]
 puts a.sum

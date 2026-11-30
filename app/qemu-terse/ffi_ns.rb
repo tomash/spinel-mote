@@ -1,4 +1,4 @@
-# --exceptions=abort, SP_EXC_TERSE: a namespace module of ffi_func bindings
+# --exceptions=abort (short report): a namespace module of ffi_func bindings
 # (no instances, no state) keeps no class-name, symbol or introspection
 # runtime; the program still computes and prints.
 module Calc
