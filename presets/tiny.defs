@@ -58,3 +58,10 @@ SP_GC_OLD_GROWTH_SLACK_KB=4
 # String#inspect without the 16 KB Unicode category table: unassigned
 # codepoints print as themselves (spinel mcu-trim SP_STR_INSPECT_UNICODE).
 SP_STR_INSPECT_UNICODE=0
+# Small inspect for Integer and String Arrays (header-only, lib/spinel_rt.h,
+# spinel branch mcu-32k): p / inspect / to_s / "#{a}" write the Array
+# directly instead of boxing it through the container walker (~5 KB less).
+# String elements: bytes >= 0x80 print as they are (no \u / \x escapes for
+# unassigned or invalid characters); everything else matches CRuby. Float
+# Arrays keep the full renderer. Remove this line to get CRuby's escaping.
+SP_INSPECT_FLAT_MINI=1
