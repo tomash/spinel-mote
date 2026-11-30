@@ -315,3 +315,29 @@ rv32: `{}` 488 → 200 B. Literals (`{"a" => 1}` 140 B, `[1, 2]` 84 B) were
 already sized to their contents and don't change. `app/qemu/containers.rb`
 grows a Hash, a counting `Hash.new(0)` and both Array kinds past their
 first tables.
+
+### Programs with a Hash (2026-11-30, spinel `mcu-trim` 0d1e92aae)
+
+Any Hash type, or any value of no single type, installed the generic
+`inspect`/`to_s`, which names every builtin class (~90 KB of flash on rv32).
+`tiny` now sets `SP_POLY_BASIC`: a program whose values are only nil,
+booleans, numbers, Strings, Symbols, class values, Arrays and Hashes, with
+no class of its own, gets small `inspect`/`to_s`/`puts` instead. The
+compiler decides from the program's types, so a value the runtime makes on
+its own (a Rational from `2 ** -2`, a Complex from `Math.sqrt`, a Bignum, a
+Range of Symbols kept only boxed) prints `#<Object>`; that is why it is
+opt-in. Corpus check, each qualifying test built with and without it: 1057
+the same, 5 different, all of that kind.
+
+`SP_STR_CHAR_CACHE=0` drops two static tables of one-character Strings
+(16.8 KB of RAM) used by `each_char` and `s[i]`; those now allocate.
+
+| program (CH32, tiny) | before | after |
+|---|---|---|
+| Hash literal + `puts` | 128.8 KB | 59.1 KB |
+| `Hash.new(0)` counter, `each_char`, `p` | 133.0 KB, 22.4 KB RAM | 64.0 KB, 4.7 KB RAM |
+| Symbol-keyed Hash, `+=`, `inspect` | 153.6 KB | 120.0 KB |
+| mixed Hash, `map`, `sort_by` | 184.2 KB | 151.6 KB |
+
+The last two still reach the numeric tower (Complex, Rational, bignum)
+through arithmetic and comparison on untyped values.
