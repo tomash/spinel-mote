@@ -62,3 +62,11 @@ SP_STR_INSPECT_UNICODE=0
 # (spinel mcu-trim SP_HASH_INIT_CAP / SP_ARRAY_INIT_CAP): {} 488 B -> ~150 B.
 SP_HASH_INIT_CAP=4
 SP_ARRAY_INIT_CAP=4
+# One-character Strings (each_char, s[i]) allocate instead of coming from two
+# 256-entry static tables, 16.8 KB of .bss (spinel mcu-trim SP_STR_CHAR_CACHE).
+SP_STR_CHAR_CACHE=0
+# Programs of plain values (nil, booleans, numbers, Strings, Symbols, Arrays,
+# Hashes; no class of their own) get a small inspect/to_s/puts instead of the
+# whole render bank (spinel mcu-trim SP_POLY_BASIC). A Rational, Complex,
+# Bignum or Symbol Range the runtime makes on its own prints "#<Object>".
+SP_POLY_BASIC=1
