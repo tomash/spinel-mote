@@ -1,0 +1,13 @@
+{led: true, temp: 21, name: "mote", ratio: 0.5, tags: [:a, "b", 3], nested: {"x" => nil}}
+{led: true, temp: 21, name: "mote", ratio: 0.5, tags: [:a, "b", 3], nested: {"x" => nil}}
+[:a, "b", 3]
+[:a, "b", 3]
+21
+:sym
+nil
+[1, [2, "three"]]
+[:led, :temp, :name, :ratio, :tags, :nested]
+led=true,temp=21,name=mote,ratio=0.5,tags=[:a, "b", 3],nested={"x" => nil}
+{"h" => 1, "e" => 1, "l" => 2, "o" => 1}
+[["h", 1], ["e", 1], ["l", 2], ["o", 1]]
+["l", 2]
