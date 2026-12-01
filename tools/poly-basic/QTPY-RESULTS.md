@@ -79,4 +79,4 @@ Reading it:
   cost ~1.3 KB on the programs the defs had already shrunk.
 - Nothing with a Hash fits 32 KB yet: the smallest is 52 KB. What is left
   in them is the next work, starting with Float (see HANDOFF.md, step 4).
-- qemu suite not run on combo here (no qemu-user on this machine).
+- qemu-terse suite on combo-qtpy-2 (qemu 11.1.3, 4 KB heap): arrays, exit_hook, ffi_ns, inspect_mini pass; raise_abort traps with the right output but fails on qemu's own "uncaught target signal 5 ... core dumped" line, which tools/ch32-qemu.sh does not filter (it filters only timeout's). m2 fails the same way: a harness/qemu-version issue on the g6 branch, not the commits.
