@@ -52,3 +52,30 @@ traps.
   "no Float type" the generated TU defines trapping overrides. A cheaper
   first step that is sound: give `String#%` a path for all-Integer arguments
   that never names the float parser.
+
+## Option (b) built: float-free String#% (spinel `no-float` ee03695c6)
+
+A `String#%` whose format is a literal with no `%f %e %E %g %G %a %A` calls
+`sp_str_format_polyarr_nf`: the same body without the float arm, in
+`lib/sp_format_nf.c` (and a second static copy under SP_POLY_BASIC). A unit
+that also has a full-format call sends its float-free calls back to the full
+body, so nothing links both. Sound by construction: no trap, no new mode.
+Not yet covered: `printf` / `format(...)` sites (same one-line change).
+
+CH32 tiny, old = unmodified mcu-trim compiler + runtime:
+
+| program | old | new |
+|---|---:|---:|
+| `"%d/%d" % [h[:t], h[:h]]` (feat_fmt) | 117.5 KB | 84.7 KB (-32.8) |
+| `%05d %-4s %x` mix | 117.6 | 84.8 (-32.8) |
+| typed Integer Array argument | 177.2 | 156.6 (-20.6) |
+| with a program class | 203.0 | 199.3 (-3.7) |
+| fm (float and non-float formats) | 127.4 | 127.4 |
+| float format, e12, h1, blink | | unchanged |
+
+Desktop checks: default-mode regression (format/hash/equality corpus) no
+test worse (1606 ok both, 5 bad both; 37 more compile on the new tree,
+whose threaded runtime was built); all 147 corpus tests using `String#%` on
+a literal: 143 pass, the 4 failures fail on master too and do not take the
+new path; new tests `str_format_literal_no_float` and
+`str_format_literal_mixed_float` pass. Not yet: `make gate`, clang -O0.
