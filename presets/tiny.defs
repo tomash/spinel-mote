@@ -65,3 +65,6 @@ SP_STR_INSPECT_UNICODE=0
 # unassigned or invalid characters); everything else matches CRuby. Float
 # Arrays keep the full renderer. Remove this line to get CRuby's escaping.
 SP_INSPECT_FLAT_MINI=1
+# no O_NONBLOCK stdout on a bare-metal console: puts / print / p stay on
+# stdio, without the socket write path (spinel mcu-32k-m)
+SP_NO_NONBLOCK_STDOUT
