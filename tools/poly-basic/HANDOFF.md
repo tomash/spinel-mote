@@ -55,9 +55,19 @@ mixed Hash with `sort_by` 198.5 -> 91.0 KB; `join` 142.4 -> 60.1 KB; `==`
   differing line is the upstream bug below (same on both sides).
 - `corpus-diff.sh` on `poly-tower`: 1075 SAME, 5 DIFF (exactly the expected
   list in the script header), 0 CC failures.
-- `regress-default.sh poly-tower mcu-trim` (old = a build of 654de44a8): was
-  at 1460 of 1647 tests with **no CHANGED** when this note was written; let it
-  run to the end before fast-forwarding `mcu-trim` to `poly-tower`.
+- `regress-default.sh poly-tower mcu-trim` (old = a build of 654de44a8):
+  finished on the 8845HS, 1647 tests, **0 CHANGED** (1604 ok, 5 bad and
+  38 cc on both builds).
+
+## Progress on the 8845HS (2026-12-01)
+
+- Step 1 done: `mcu-trim` fast-forwarded to 4e6a40b04; the numbers are in
+  `docs/mcu-levers.md` on `target/stm32f103` (7a7fb40) and
+  `target/ch32v203` (3306977).
+- Step 2 measured: `QTPY-RESULTS.md`. `combo-qtpy` was cut before m2's
+  6d313bc80 and is stale; `combo-qtpy-2` (fe03d49c7) is the re-cut. Its
+  qemu-terse suite is not run yet (no qemu-user on the 8845HS).
+- The scripts were committed without exec bits; fixed.
 
 ## Next steps, in order
 
