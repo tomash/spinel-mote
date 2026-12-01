@@ -352,3 +352,31 @@ auto-splat fix, matz/spinel#12914, is upstream). CH32 tiny: empty 28.6 KB
 (was 33.0), Hash literal + puts 58.6 KB, counter 64.5 KB; the two programs
 with arithmetic on untyped values grew with upstream (162.2 and 198.5 KB).
 STM32 blink 45.8 KB, hello 44.8 KB.
+
+### Arithmetic, sort, join and `String#%` without the tower (2026-12-01, spinel `mcu-trim` 4e6a40b04)
+
+Three more commits under `SP_POLY_BASIC` give the basic programs their own
+`+ - * / %`, `to_f`, `<=>` (Array `<=>` too), `join`, `sort!`, `min`/`max`,
+`==`/`eql?` and `v[:sym]`, so arithmetic and comparison on untyped values
+no longer reach Complex, Rational and bignum. `String#%` keeps its body in
+`lib/sp_format_polyarr.inc`, compiled once in the library and once, with
+the Bignum/Rational/object arms stubbed, for basic programs. Hash keys past
+the basic values (Hashes, Ranges, objects) hash and compare through
+pointers the generic renderer installs, so every program keeps its
+behaviour.
+
+| program (CH32, tiny) | before | after |
+|---|---:|---:|
+| Symbol-keyed Hash, `+=`, `inspect` | 162.2 KB | 63.5 KB |
+| mixed Hash, `map`, `sort_by` | 198.5 KB | 91.0 KB |
+| `join` | 142.4 KB | 60.1 KB |
+| `==` | 167.5 KB | 58.8 KB |
+| `sort` / `max` | 182.7 KB | 63.6 KB |
+| `"%d/%d" % [..]` | 197.3 KB | 117.2 KB |
+
+Most of what is left in the `String#%` program is float formatting for
+`%f`/`%e`/`%g` (`pow10_tab` and soft-float). Checked: every qualifying
+corpus test built with and without `SP_POLY_BASIC`, 1075 the same and the
+5 known differences; the default build (no `SP_POLY_BASIC`) against the
+previous `mcu-trim` on the 1647 Hash/format/equality/Struct/Range corpus
+tests, no change; qemu suite 7/7.
