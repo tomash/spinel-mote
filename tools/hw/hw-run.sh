@@ -21,10 +21,13 @@ case "$board" in
       for i in $(seq 100); do lsusb -d 1eaf:0003 >/dev/null && break; sleep 0.05; done
       dfu-util -d 1eaf:0003 -a 2 -D image.bin -R; } > flash.log 2>&1
     frc=$?
+    # the Maple bootloader drops off the bus on -R, so dfu-util exits 74 (EX_IOERR)
+    # after a good download; judge the flash by the log instead
+    [ $frc -eq 74 ] && grep -q '^Download done' flash.log && grep -q 'status(0)' flash.log && frc=0
     sleep "$tmo"; kill $cap 2>/dev/null; wait $cap 2>/dev/null ;;
   *) echo "{\"ok\":false,\"stage\":\"board\",\"board\":\"$board\"}" > result.json; exit 1 ;;
 esac
-tr -d '\r' < serial.log > serial.clean
+tr -d '\r\000' < serial.log > serial.clean
 match=false; diff -q expected.txt serial.clean >/dev/null && match=true
 # a console that kept printing past the expected lines still matches on its prefix
 [ $match = false ] && head -n "$(wc -l < expected.txt)" serial.clean | diff -q expected.txt - >/dev/null && match=prefix
