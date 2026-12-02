@@ -5,6 +5,8 @@
 # limit, runtime-made Rational/Complex/Bignum/Symbol-Range values print
 # "#<Object>"): int_min_min_sum_compact_pack math_sqrt_complex_from_pow_method
 # numeric_convert_exception_false symbol_inspect_control_byte symbol_range_enum
+# integer_round_negative_digits_bignum int_round_large_precision (since the
+# 2026-12-02 rebase: Integer#round to a Bignum)
 S=$(cd "${1:?spinel worktree}" && pwd); J=${2:-$(nproc)}; W=${W:-/tmp/poly-basic-diff}
 export S L=$S/lib W; rm -rf "$W"; cd "$S/test"
 one() {
