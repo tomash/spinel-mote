@@ -38,8 +38,10 @@ for rb in "$@"; do
   build_one "$rb" "$heap"
   out="$ROOT/build/ch32/$b.qemu.out"
   timeout 60 "$QEMU" "$ROOT/build/ch32/$b.elf" > "$out" 2>&1; rc=$?
-  # (a trap makes timeout add its own "dumped core" line: not the program's)
-  sed -i '/^timeout: the monitored command dumped core$/d' "$out"
+  # (a trap makes timeout add its own "dumped core" line, and qemu-user 11
+  # its "uncaught target signal" one: neither is the program's)
+  sed -i -e '/^timeout: the monitored command dumped core$/d' \
+         -e '/^qemu: uncaught target signal [0-9]* (.*)/d' "$out"
   trap_ok=0; sed -n '1,10p' "$rb" | grep -q '^# qemu-expect-trap' && trap_ok=1
   if { [[ $trap_ok -eq 0 && $rc -eq 0 ]] || [[ $trap_ok -eq 1 && $rc -ne 0 && $rc -ne 124 ]]; } &&
      cmp -s "$out" "$rb.expected"; then
