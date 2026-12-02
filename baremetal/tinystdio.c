@@ -158,6 +158,7 @@ void _exit(int status) { board_halt(status); }
  * and newlib's FILE machinery stays out of the link. The console streams
  * above are the only ones that exist. */
 #include <errno.h>
+#include <sys/select.h>
 #include <sys/types.h>
 FILE *fopen(const char *p, const char *m) { (void)p; (void)m; errno = ENOSYS; return NULL; }
 FILE *fdopen(int fd, const char *m) { (void)fd; (void)m; errno = ENOSYS; return NULL; }
@@ -210,6 +211,20 @@ int dup2(int a, int b) { (void)a; (void)b; errno = ENOSYS; return -1; }
 /* Fiber ids are a 64-bit atomic counter; rv32imac and Cortex-M3 have no
  * 64-bit atomics and libatomic is not linked. One core, no preemption of
  * Ruby code: a plain add is atomic enough. */
+/* Reached through the generic renderer's IO and socket arms since the
+   2026-12-02 rebase of spinel mcu-trim onto upstream: no network and no
+   terminal on a board, so each fails the way a POSIX call without the
+   facility does. Name lookup answers EAI_FAIL (-4). */
+struct addrinfo; struct pollfd; struct timeval; struct termios; typedef struct sp_fdset sp_fdset;
+int getaddrinfo(const char *n, const char *s, const struct addrinfo *h, struct addrinfo **r) { (void)n; (void)s; (void)h; if (r) *r = 0; return -4; }
+void freeaddrinfo(struct addrinfo *a) { (void)a; }
+int poll(struct pollfd *f, unsigned long n, int t) { (void)f; (void)n; (void)t; errno = ENOSYS; return -1; }
+long recv(int fd, void *b, unsigned long n, int fl) { (void)fd; (void)b; (void)n; (void)fl; errno = ENOSYS; return -1; }
+int select(int n, fd_set *r, fd_set *w, fd_set *e, struct timeval *t) { (void)n; (void)r; (void)w; (void)e; (void)t; errno = ENOSYS; return -1; }
+int getpgrp(void) { return 1; }
+int tcgetpgrp(int fd) { (void)fd; errno = ENOTTY; return -1; }
+int tcgetattr(int fd, struct termios *t) { (void)fd; (void)t; errno = ENOTTY; return -1; }
+void __atomic_store_8(volatile void *p, unsigned long long v, int order) { (void)order; *(volatile unsigned long long *)p = v; }
 unsigned long long __atomic_fetch_add_8(volatile void *p, unsigned long long v, int order) {
   (void)order; volatile unsigned long long *q = p; unsigned long long old = *q; *q = old + v; return old;
 }
