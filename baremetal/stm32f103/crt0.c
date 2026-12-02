@@ -6,7 +6,7 @@
 #define REG(a) (*(volatile uint32_t *)(a))
 extern uint32_t __data_load[], __data_start[], __data_end[], __bss_start[], __bss_end[], __stack_top[];
 extern void (*__init_array_start[])(void), (*__init_array_end[])(void);
-int main(void);
+int main(int argc, char **argv);
 void board_halt(int status);
 extern uint32_t vectors[];
 
@@ -59,7 +59,9 @@ void Reset_Handler(void) {
   for (uint32_t *d = __bss_start; d < __bss_end; ) *d++ = 0;
   uart_init();
   for (void (**f)(void) = __init_array_start; f < __init_array_end; f++) (*f)();
-  board_halt(main());
+  /* no command line on a board: main gets argc 0 and argv NULL, not whatever
+     r0/r1 held (the runtime's sp_proctitle_init walks argv when argc > 0) */
+  board_halt(main(0, (char **)0));
 }
 void Fault_Handler(void) {
   led_init();
