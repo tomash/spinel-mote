@@ -9,6 +9,8 @@ _start:
     la gp, __global_pointer$
     .option pop
     call sp_bm_run_ctors
+    li a0, 0                 /* main(0, NULL), as on the board (crt0s there) */
+    li a1, 0
     call main
     call board_halt    /* flushes the console, then exit(2) with main's status */
 1:  j 1b

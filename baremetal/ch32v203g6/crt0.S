@@ -37,7 +37,9 @@ _start:
     jalr t0
     addi s0, s0, 4
     j 5b
-6:  call main
+6:  li a0, 0                 /* main(0, NULL): no argv on a bare chip, and sp_proctitle_init */
+    li a1, 0                 /* reads argv when argc > 0 (a stale a0/a1 faults in strlen) */
+    call main
     call board_halt
 7:  j 7b
 
