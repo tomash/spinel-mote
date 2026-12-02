@@ -9,6 +9,8 @@ _start:
     la gp, __global_pointer$
     .option pop
     call sp_bm_run_ctors
+    li a0, 0            # no command line on a board: argc 0, argv NULL
+    li a1, 0            # (sp_proctitle_init walks argv when argc > 0)
     call main
     call board_halt    /* flushes the console, then exit(2) with main's status */
 1:  j 1b

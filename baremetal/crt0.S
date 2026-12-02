@@ -26,6 +26,8 @@ _start:
     addi a1, a1, 4
     j 3b
 4:  call sp_bm_run_ctors
+    li a0, 0            # no command line on a board: argc 0, argv NULL
+    li a1, 0            # (sp_proctitle_init walks argv when argc > 0)
     call main
 5:  j 5b
 
