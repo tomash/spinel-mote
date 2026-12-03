@@ -9,7 +9,7 @@
 # layer (baremetal/ch32v203g6/), then objcopy to a raw binary for address 0.
 # Flash it with wchisp (docs/ch32v203g6.md, "On the board").
 #
-# Environment: SPINEL_SRC (default ~/spinel-32k, branch mcu-32k-m3), RT_DIR
+# Environment: SPINEL_SRC (default ~/spinel-32k, branch mcu-trim, eec898680 or later), RT_DIR
 # (default build/rt-riscv32imac-tiny-m, from tools/build-rt.sh as documented).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
