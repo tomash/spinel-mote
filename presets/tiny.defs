@@ -68,3 +68,11 @@ SP_INSPECT_FLAT_MINI=1
 # no O_NONBLOCK stdout on a bare-metal console: puts / print / p stay on
 # stdio, without the socket write path (spinel mcu-32k-m)
 SP_NO_NONBLOCK_STDOUT
+# UTF-8 validation without the 2 KB DFA table: one character at a time,
+# the same answers, slower on long non-ASCII text (matz/spinel#14650,
+# on spinel mcu-trim)
+SP_UTF8_DFA=0
+# no GC verifier: SPINEL_GC_VERIFY / SPINEL_GC_VERIFY_GEN come from the
+# environment, which a board never has; the verifier, its heap snapshot and
+# qsort leave the link (~3.2 KB; spinel mcu-trim SP_NO_GC_VERIFY)
+SP_NO_GC_VERIFY

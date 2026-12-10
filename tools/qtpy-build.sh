@@ -9,7 +9,7 @@
 # layer (baremetal/ch32v203g6/), then objcopy to a raw binary for address 0.
 # Flash it with wchisp (docs/ch32v203g6.md, "On the board").
 #
-# Environment: SPINEL_SRC (default ~/spinel-32k, branch mcu-trim, eec898680 or later), RT_DIR
+# Environment: SPINEL_SRC (default ~/spinel-32k, branch mcu-trim, c06e5edaa9 or later), RT_DIR
 # (default build/rt-riscv32imac-tiny-m, from tools/build-rt.sh as documented).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,7 +20,7 @@ env SPINEL_SRC="${SPINEL_SRC:-$HOME/spinel-32k}" SPINEL_PRESET=tiny \
   RT_DIR="${RT_DIR:-$ROOT/build/rt-riscv32imac-tiny-m}" APP_OPT="-Os -msave-restore" \
   APP_DEFS="-I$ROOT/baremetal/include -DSP_NO_SLAB -DSP_NO_GC_PHASES -DSP_EXC_ABORT" \
   CRT0=baremetal/ch32v203g6/crt0.S LDSCRIPT=baremetal/ch32v203g6/ch32v203g6.ld \
-  EXTRA_SRCS="baremetal/ch32v203g6/board.c baremetal/ch32v203g6/usb_cdc.c baremetal/ch32v203g6/selfflash.c baremetal/tinystdio.c baremetal/nopipe.c baremetal/mainstack.c baremetal/udiv64.c" \
+  EXTRA_SRCS="baremetal/ch32v203g6/board.c baremetal/ch32v203g6/usb_cdc.c baremetal/ch32v203g6/selfflash.c baremetal/tinystdio.c baremetal/nopipe.c baremetal/udiv64.c" \
   LINK_FLAGS="-Wl,-z,muldefs" FLASH_KB=32 RAM_KB=10 TOP=8 \
   "$ROOT/tools/ch32-size.sh" "$@"
 mkdir -p "$ROOT/build/qtpy"
