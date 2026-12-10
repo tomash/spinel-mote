@@ -84,7 +84,7 @@ partly offset the flash growth: `sp_poly_cold` fell from 5.0 KB to 1.6 KB.
 arrays with a 4-byte `{offset, id}` row (still no load-time relocation),
 and indexes the caches by `-id - 100` over the 96 ids in use. 4.2 KB of
 flash and 576 B of RAM; 157 exception and class tests pass on the host.
-Not MCU-specific, so it is a candidate upstream PR.
+Not MCU-specific; upstream as matz/spinel#11858 (merged 2026-11-14).
 
 ### 3. RAM: the `tiny` preset (2026-11-14)
 
@@ -149,7 +149,7 @@ heap with `# qemu-heap-kb: N`.
 | `procs.rb`: 3- to 40-argument calls, 20-parameter lambda (heap store), splat, `&:sym`, `Method#to_proc`, keywords | 16 KB | pass |
 | `inspect.rb`: Array/Hash inspect through the runtime hooks | 16 KB | pass |
 | `gc.rb`: 400 rounds of churn, a 60-deep recursion past the 128-entry root stack, 40 runtime symbols, String#length | 48 KB | pass |
-| `spread_wide.rb`: auto-splat of an 18-element Array | 16 KB | fails: upstream bug, below |
+| `spread_wide.rb`: auto-splat of an 18-element Array | 16 KB | failed: upstream bug, below (fixed by matz/spinel#12914) |
 
 What the first runs found, all of which the board would have hit:
 
@@ -192,7 +192,7 @@ What the first runs found, all of which the board would have hit:
   under `SP_NO_GC_PHASES`.
 - Two more no-filesystem stubs: `flockfile`/`funlockfile`, `lstat`.
 
-Upstream bug, also on the host: a proc auto-splatting one Array keeps only
+Upstream bug, also on the host (fixed by matz/spinel#12914, merged): a proc auto-splatting one Array keeps only
 its first 16 elements (`if (_sp_as_n > 16) _sp_as_n = 16` in codegen.c),
 so `proc { |a, b, *rest| }.call((1..18).to_a)` sees 14 in `rest`, not 16.
 
@@ -278,7 +278,7 @@ and `sp_gc_pool_relink` kept a dead object's `frozen` bit, so the next
 object of a class that reused a frozen object's header came out frozen.
 That affects every board running spinel today (the slab is off on ESP32
 too). Fix on spinel branch `fix-pool-frozen` (`39c155f8a`, clears `frozen`
-and `aged` on relink), cherry-picked into `mcu-trim`; with it the test
+and `aged` on relink), cherry-picked into `mcu-trim`, and upstream as matz/spinel#11751 (merged); with it the test
 passes in all three modes, and a targeted re-run (pools, finalizers, frozen
 objects, ObjectSpace, fibers, exceptions, Struct, Proc: 126 runs) is 111
 pass, 0 fail, 15 skip.
