@@ -47,6 +47,8 @@ extern uint32_t board_hclk_mhz;
 void board_feed(void);
 void board_reset(void);
 int selfflash_rx(const uint8_t *p, unsigned n);
+void selfflash_reset(void);
+void usb_cdc_flush(void);
 void usb_cdc_write(const uint8_t *p, unsigned n);
 
 static const uint8_t dev_desc[18] = {
@@ -200,6 +202,7 @@ static void usb_bus_reset(void) {
   USB_DADDR = 0x80u;
   usb_cfg = usb_dtr = addr_pending = 0;
   tx_busy = 0; txn = 0;
+  selfflash_reset();
 }
 
 void usb_cdc_poll(void) {
@@ -234,12 +237,10 @@ void usb_cdc_poll(void) {
       if (e & 0x0080u) { ep_clr_tx(n); if (n == 1) tx_busy = 0; }
     }
   }
-  if (flash_result) {                         /* a new image came in over the console */
-    int ok = flash_result == 1;
+  if (flash_result) {                         /* a header for an image that can't fit; flash untouched */
     flash_result = 0;
-    usb_cdc_write((const uint8_t *)(ok ? "OK\r\n" : "ERR\r\n"), ok ? 4u : 5u);
-    for (uint32_t s = board_ticks(); tx_busy && board_ticks() - s < board_hclk_mhz * 100000u; ) usb_cdc_poll();
-    if (ok) board_reset();
+    usb_cdc_flush();                           /* the program's pending output first, on its own */
+    usb_cdc_write((const uint8_t *)"TOOBIG\r\n", 8u);
   }
 }
 

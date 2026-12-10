@@ -167,6 +167,7 @@ void board_init(void) {
     usb_cdc_poll();
     if (board_ticks() - s >= board_hclk_mhz * 1000u) { s += board_hclk_mhz * 1000u; ms++; }
     if (ms >= 2000u && !usb_cdc_configured()) break;   /* no host: run anyway, output only on the pad */
+    if (ms >= 5000u) break;                          /* a host but no terminal: run, USB output is dropped */
   }
   board_delay_ms(20);                              /* let the terminal settle after opening */
   board_pixel(0, 0, 0);

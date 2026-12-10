@@ -12,7 +12,8 @@
  * wait (the OUT endpoint NAKs until the bytes are written), read back for
  * the CRC, and the console answers "OK" (then the chip restarts into the new
  * image) or "ERR". A failure leaves a broken image: hold BOOT, plug in and
- * use wchisp, which always works.
+ * use wchisp, which always works. (Blanking the chip instead doesn't help:
+ * an erased CH32V203 does not come up as the ISP loader, even on power-up.)
  *
  * The erase pulls the running program out from under itself (the first try,
  * run from flash, reset the chip at the first erase), so once the header is
@@ -102,6 +103,8 @@ static uint8_t hn, hdr[8];
 /* console bytes from the host: plain console input passes by; the header
    hands over to sf_ram_run, which never returns. 2 when the header asks for
    an image that can't fit, else 0. */
+void selfflash_reset(void) { hn = 0; }
+
 int selfflash_rx(const uint8_t *p, unsigned n) {
   for (; n; n--, p++) {
     uint8_t b = *p;

@@ -63,6 +63,12 @@ def self_flash(port, image):
             # the bytes it already had
             buf += s.read(max(1, s.in_waiting))
         except (serial.SerialException, OSError):
+            # the "OK" can be lost in the hangup: the new image's console
+            # coming back means it worked
+            wait(lambda: gone(port), 3)
+            if wait(console_port, 10):
+                print(f"self-flash: {len(image)} B written (the board restarted before its OK was read)")
+                return True
             print("self-flash: the board left without answering")
             break
         if b"OK\r\n" in buf:
@@ -76,6 +82,8 @@ def self_flash(port, image):
         if b"ERR\r\n" in buf:
             print("self-flash: the board reports a bad write (CRC); falling back to the ISP loader")
             break
+        if b"TOOBIG\r\n" in buf:
+            sys.exit("self-flash: the board refused the image as too big; nothing was written")
     else:
         print("self-flash: no answer (is the program in a loop that never prints or sleeps?)")
     try:
@@ -98,6 +106,8 @@ def isp_flash(binpath):
 
 def flash(binpath, force_isp=False):
     image = open(binpath, "rb").read()
+    if not image or len(image) > 32 * 1024:
+        sys.exit(f"{binpath}: {len(image)} B does not fit the 32 KB flash")
     port = None if force_isp or isp_present() else console_port()
     if port and self_flash(port, image):
         return
