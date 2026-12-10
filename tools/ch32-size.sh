@@ -60,7 +60,8 @@ for rb in "$@"; do
   "$CC" $ARCH ${APP_OPT:--Os} -ffunction-sections -fdata-sections -w $INC $DEFS -c "$OUT/$b.c" -o "$OUT/$b.o"
   "$CC" $ARCH ${LINK_FLAGS:-} -nostartfiles -specs=nano.specs -T "$ROOT/${LDSCRIPT:-baremetal/measure.ld}" \
     -Wl,--gc-sections -Wl,-Map="$OUT/$b.map" "$OUT/crt0.o" "$OUT/$b.o" $EXTRA_OBJS \
-    "$RT_DIR/libspinel_rt_esp32.a" -lm -lc_nano -lnosys -o "$OUT/$b.elf" >"$OUT/$b.link.log" 2>&1
+    "$RT_DIR/libspinel_rt_esp32.a" -lm -lc_nano -lnosys -o "$OUT/$b.elf" >"$OUT/$b.link.log" 2>&1 \
+    || { echo "== $b: link failed (build/ch32/$b.link.log):" >&2; grep -E "overflowed|undefined reference|error" "$OUT/$b.link.log" | sed 's/.*ld: //' | head -5 >&2; exit 1; }
   # flash as Berkeley counts it (text + data), RAM by section: a function
   # kept in RAM (.data, flagged CODE: the QT Py's self-flash writer) is RAM,
   # which Berkeley `size` files under text
