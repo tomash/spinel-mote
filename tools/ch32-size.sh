@@ -61,7 +61,14 @@ for rb in "$@"; do
   "$CC" $ARCH ${LINK_FLAGS:-} -nostartfiles -specs=nano.specs -T "$ROOT/${LDSCRIPT:-baremetal/measure.ld}" \
     -Wl,--gc-sections -Wl,-Map="$OUT/$b.map" "$OUT/crt0.o" "$OUT/$b.o" $EXTRA_OBJS \
     "$RT_DIR/libspinel_rt_esp32.a" -lm -lc_nano -lnosys -o "$OUT/$b.elf" >"$OUT/$b.link.log" 2>&1
-  read -r text data bss _ < <("$SIZE" "$OUT/$b.elf" | tail -1)
+  # flash as Berkeley counts it (text + data), RAM by section: a function
+  # kept in RAM (.data, flagged CODE: the QT Py's self-flash writer) is RAM,
+  # which Berkeley `size` files under text
+  read -r tb db _ _ < <("$SIZE" "$OUT/$b.elf" | tail -1)
+  read -r data bss < <("$SIZE" -A "$OUT/$b.elf" | awk '
+    $1 ~ /^\.[st]?data/ { d += $2 } $1 ~ /^\.([st]?bss|noinit)/ { b += $2 }
+    END { print d + 0, b + 0 }')
+  text=$((tb + db - data))
   python3 - "$OUT/$b.map" "$b" "$text" "$data" "$bss" "$FLASH_KB" "$RAM_KB" "$TOP" <<'EOF'
 import re, sys, collections
 mp, name, text, data, bss, fkb, rkb, top = sys.argv[1:]

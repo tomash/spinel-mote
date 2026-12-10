@@ -28,3 +28,8 @@ void *_sbrk(ptrdiff_t inc) {
   if (brk_off > qemu_heap_peak) qemu_heap_peak = brk_off;
   return p;
 }
+
+/* the QT Py board layer's FFI (baremetal/ch32v203g6, used by app/qtpy):
+   nothing to wait for or light up under qemu */
+int board_delay_ms(int ms) { (void)ms; return 0; }
+int board_pixel(int r, int g, int b) { (void)r; (void)g; (void)b; return 0; }
