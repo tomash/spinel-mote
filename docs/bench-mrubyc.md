@@ -59,8 +59,53 @@ because the two firmware shells differ.
   in under mruby/c. As soon as a program uses Array or Hash, the runtime
   jumps from 66 KB to about 175 KB, which is the obvious next thing to trim.
 - Generated C costs ~20 KB per program here, where bytecode costs ~1 KB. On
-  large programs mruby/c pulls ahead on flash. The crossover point isn't
-  measured yet.
+  large programs mruby/c pulls ahead on flash. See the sweep below.
+
+### Flash vs program size
+
+`bench/sweep.sh` generates programs with N distinct small methods
+(`bench/sweep/gen.rb`), each called once through `opaque()`, and builds both
+firmwares (sizes only, no board). There are two mixes:
+- **ints**: integer math and branches.
+- **mixed**: each method also uses string interpolation, an array literal
+  and a one-entry hash.
+
+The table shows runtime + app flash in KB (code plus `.data`). Spinel is at
+pin 0e124f7. mruby/c is built with `MAX_SYMBOLS_COUNT=1024` and
+`MRBC_SUPPORT_OP_EXT`, which programs this size need.
+
+| N methods | ints: spinel | ints: mruby/c | mixed: spinel | mixed: mruby/c |
+|---:|---:|---:|---:|---:|
+| 0 | 93 | 125 | 93 | 125 |
+| 10 | 95 | 127 | 228 | 127 |
+| 25 | 98 | 129 | 235 | 130 |
+| 50 | 103 | 132 | 272 | 136 |
+| 100 | 118 | 139 | 335 | 146 |
+| 200 | 144 | 153 | 466 | 167 |
+| 400 | 197 | 185 | 735 | 212 |
+
+Cost per extra method (slope between N=50 and 400):
+
+| | spinel | mruby/c |
+|---|---:|---:|
+| ints method | 0.27 KB | 0.16 KB |
+| mixed method | 1.35 KB | 0.22 KB |
+
+- **ints:** spinel starts ~32 KB smaller and grows ~1.7x faster per method.
+  The two meet at **about 290 methods** (interpolated between 200 and 400).
+  Integer-only code stays smaller in spinel up to a fairly large program.
+- **mixed:** there's no crossover. As soon as a program uses strings, arrays
+  and hashes (N=10), spinel pulls in ~109 KB more runtime and ~29 KB of
+  fixed app code, and is already ~100 KB bigger than mruby/c. From there it
+  grows ~6x faster per method, because each array literal, hash literal and
+  interpolation is emitted as inline C, where mruby/c needs a few bytes of
+  bytecode.
+
+What this means for spinel on small chips: the runtime's Array/Hash/String
+share is a one-time cost, but the per-method cost of collection and string
+code is the bigger lever for real apps. Emitting those operations as calls
+into shared runtime helpers, rather than inline code, would cut the slope.
+That's a speed/size tradeoff, and it could go behind a `-Os`-style flag.
 
 ## RAM
 

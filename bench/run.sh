@@ -4,6 +4,8 @@
 #
 # Env: BENCH_BOARD (boards.local name, default t_oi_plus), RUNTIMES ("spinel mrubyc"),
 #      NOFLASH=1 builds only (sizes, no timing),
+#      BENCH_RB_DIR=dir reads the programs from dir instead of bench/rb,
+#      BENCH_RESULTS=file appends there instead of build/bench/results.tsv,
 #      MEMPROF=1 adds a second mruby/c pass with pool profiling (peak bytes).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; B="$ROOT/bench"; OUT="$ROOT/build/bench"
@@ -15,7 +17,7 @@ if [[ "${NOFLASH:-0}" == 1 ]]; then steps=build
 elif [[ ! -e "$PORT" ]]; then echo "board $BOARD not present at $PORT (NOFLASH=1 for sizes only)" >&2; exit 2; fi
 XGCC="$HOME/.espressif/tools/riscv32-esp-elf/esp-14.2.0_20260121/riscv32-esp-elf/bin/riscv32-esp-elf-gcc"
 MRBC="$B/vendor/mruby/build/host/bin/mrbc"
-benches=("$@"); [[ ${#benches[@]} -gt 0 ]] || benches=($(cd "$B/rb" && ls *.rb | sed 's/\.rb$//'))
+benches=("$@"); [[ ${#benches[@]} -gt 0 ]] || benches=($(cd "${BENCH_RB_DIR:-$B/rb}" && ls *.rb | sed 's/\.rb$//'))
 mkdir -p "$OUT"
 source "$HOME/esp/esp-idf-v5.5/export.sh" >/dev/null 2>&1
 # mruby/c generates its builtin symbol tables with ruby (src/Makefile autogen).
@@ -55,7 +57,7 @@ run_one() {  # rt name pass
     line="BENCH $name us=FAIL result=-"
   fi
   printf '%s\t%s\t%s\t%s\tbin=%s %s %s\n' "$(date -Is)" "$rt${pass:+-$pass}" "$name" \
-    "$(echo "$line" | cut -d' ' -f3-)" "$bin" "$mem" "$sz" | tee -a "$OUT/results.tsv"
+    "$(echo "$line" | cut -d' ' -f3-)" "$bin" "$mem" "$sz" | tee -a "${BENCH_RESULTS:-$OUT/results.tsv}"
 }
 
 WANT_MEMPROF="${MEMPROF:-0}"; unset MEMPROF

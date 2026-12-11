@@ -6,4 +6,4 @@ D="$(cd "$(dirname "$0")" && pwd)"
 rt=$1 name=$2
 cat "$D/prelude_$rt.rb"
 echo "BENCH_NAME = \"$name\""
-cat "$D/rb/$name.rb" "$D/footer.rb"
+cat "${BENCH_RB_DIR:-$D/rb}/$name.rb" "$D/footer.rb"

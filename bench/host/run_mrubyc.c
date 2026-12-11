@@ -11,7 +11,7 @@ static void c_now_us(mrbc_vm *vm, mrbc_value v[], int argc)
 static void c_opaque(mrbc_vm *vm, mrbc_value v[], int argc) { SET_RETURN(v[1]); }
 int main(int argc, char **argv)
 {
-  FILE *f = fopen(argv[1], "rb"); static uint8_t buf[65536];
+  FILE *f = fopen(argv[1], "rb"); static uint8_t buf[1 << 20];
   size_t n = fread(buf, 1, sizeof buf, f); fclose(f); (void)n;
   mrbc_init(pool, sizeof pool);
   mrbc_define_method(0, mrbc_class_object, "now_us", c_now_us);
