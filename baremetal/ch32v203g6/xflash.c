@@ -21,8 +21,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define XFLASH_BASE   0x08008000u
-#define XFLASH_SIZE   (192u * 1024u)
+#define XFLASH_BASE   0x08010000u       /* past 32 KB fast and 32 KB slow code */
+#define XFLASH_SIZE   (160u * 1024u)
 #define XFLASH_PAGE   256u
 #define XFLASH_ERASED 0xE339E339u
 

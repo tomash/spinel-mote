@@ -8,7 +8,7 @@
  *
  * Protocol (tools/qtpy-run.py): "SPNLFLSH", then the image length and its
  * CRC-32 (little-endian u32 each), then the image. The flash is erased (one
- * 32 KB block), written 256 bytes at a time while the host's next packets
+ * 32 KB block, two for an image over 32 KB: ch32v203g6-slow.ld), written 256 bytes at a time while the host's next packets
  * wait (the OUT endpoint NAKs until the bytes are written), read back for
  * the CRC, and the console answers "OK" (then the chip restarts into the new
  * image) or "ERR". A failure leaves a broken image: hold BOOT, plug in and
@@ -24,7 +24,7 @@
 #define REG(a) (*(volatile uint32_t *)(a))
 #define FLASH_R     0x40022000u       /* KEYR +4, STATR +0x0C, CTLR +0x10, ADDR +0x14 */
 #define FLASH_ALIAS 0x08000000u       /* the programmable view of the code flash */
-#define FLASH_BYTES (32u * 1024u)
+#define FLASH_BYTES (64u * 1024u)   /* the zero-wait 32 KB, then 32 KB of slow code (ch32v203g6-slow.ld) */
 
 #define RAMFUNC   __attribute__((section(".data.ramfunc"), noinline))
 #define USBR(o)   REG(0x40005C00u + (o))           /* EP1R +4, ISTR +0x44 */
@@ -54,6 +54,9 @@ static RAMFUNC __attribute__((noreturn)) void sf_ram_run(uint32_t len, uint32_t 
   REG(FLASH_R + 0x24u) = 0x45670123u; REG(FLASH_R + 0x24u) = 0xCDEF89ABu;   /* MODEKEYR: fast mode */
   FL_STATR = 0x34u;                                 /* clear EOP, WRPRTERR, PGERR */
   FL_CTLR |= CR_BER32; REG(FLASH_R + 0x14u) = FLASH_ALIAS; FL_CTLR |= 0x40u; FL_WAIT(); FL_CTLR &= ~CR_BER32;
+  if (len > 32768u) {                               /* and the slow-code block after it */
+    FL_CTLR |= CR_BER32; REG(FLASH_R + 0x14u) = FLASH_ALIAS + 32768u; FL_CTLR |= 0x40u; FL_WAIT(); FL_CTLR &= ~CR_BER32;
+  }
   for (;;) {
     for (; n && cnt < len; n--, cnt++) {
       uint32_t o = cnt & 255u, sh = (o & 3u) * 8u;
@@ -100,10 +103,10 @@ restart:
 /* The header's 8-byte marker, kept out of the image as one byte run: every
    image carries this file, and a byte array here would put "SPNLFLSH" in
    the image's own bytes. When a header was refused (TOOBIG), the host's
-   image still streamed in as console input; a scanner that met the marker
+   image still streams in as console input; a scanner that met the marker
    inside it read the next bytes as a header and rewrote the flash with them
-   (it took a QT Py down). Two guards: the marker is stored XORed, and after
-   a refused header the scanner skips the length it named. */
+   (it took a QT Py down on 2026-12-11). Two guards: the marker is stored
+   XORed, and after a refused header the scanner skips the length it named. */
 #define MAGIC_X 0x5Au
 static const uint8_t magic_x[8] = { 'S' ^ MAGIC_X, 'P' ^ MAGIC_X, 'N' ^ MAGIC_X, 'L' ^ MAGIC_X,
                                     'F' ^ MAGIC_X, 'L' ^ MAGIC_X, 'S' ^ MAGIC_X, 'H' ^ MAGIC_X };
@@ -116,7 +119,6 @@ static uint32_t skip;                           /* bytes of a refused image stil
 void selfflash_reset(void) { hn = 0; skip = 0; }
 
 int selfflash_rx(const uint8_t *p, unsigned n) {
-  int r = 0;
   for (; n; n--, p++) {
     if (skip) { skip--; continue; }
     uint8_t b = *p;
@@ -126,11 +128,9 @@ int selfflash_rx(const uint8_t *p, unsigned n) {
       hn = 0;
       uint32_t len = hdr[0] | hdr[1] << 8 | (uint32_t)hdr[2] << 16 | (uint32_t)hdr[3] << 24;
       uint32_t crc = hdr[4] | hdr[5] << 8 | (uint32_t)hdr[6] << 16 | (uint32_t)hdr[7] << 24;
-      /* refused: the rest of this packet is already the image, so it
-         counts toward the skip too */
-      if (len == 0 || len > FLASH_BYTES) { skip = len; r = 2; continue; }
+      if (len == 0 || len > FLASH_BYTES) { skip = len; return 2; }
       sf_ram_run(len, crc, p + 1, n - 1);
     }
   }
-  return r;
+  return 0;
 }
