@@ -17,7 +17,7 @@
    once, on the way out */
 *(.text.sp_raise_* .text.sp_exc_* .text.sp_bt_* .text.sp_frozen_* .text.sp_cmsg_* .text.sp_msg_*)
 *(.text.sp_handler_stacks_* .text.sp_stack_too_deep .text.sp_errno_* .text.sp_syserr_* .text.sp_load_file)
-*(.text.board_trap .text.stop .text.put_hex .text.put_dec .text.put_s)
+/* (board_trap and its printers stay fast: a fault in slow code must still be reported) */
 /* ... and the class identity that error messages and rescue matching use:
    names, superclasses, is_a over the built-in hierarchy */
 *(.text.sp_class_to_s .text.sp_class_kind_of_name .text.sp_class_is_module_val .text.sp_class_le_mod .text.sp_class_is_ancestor)
@@ -29,7 +29,10 @@
 *(.text.sp_int_to_s .text.sp_int_opt_to_s .text.tiny_vformat .text.vsnprintf .text.printf .text.sp_sprintf)
 
 /* start-up and exit: runs once */
-*(.text.board_init .text.usb_cdc_init .text.clock_48mhz .text.iwdg_slow .text.board_halt .text.main)
+/* (the board's own start-up stays fast: it switches the clock to 48 MHz and
+   brings up USB, and until USB is up a fault can be neither reported nor
+   reflashed over -- an image with it here never came up) */
+*(.text.board_halt .text.main)
 *(.text.sp_proctitle_init .text.sp_stack_guard_init .text.sp_main_stack_run .text.sp_fiber_fault_arm .text.sp_gc_debug_env)
 *(.text.sp_*_install_* .text.sp_at_exit_* .text.sp_fin_run_exit .text.sp_fin_at_exit .text.sp_exc_depths_agree)
 *(.text.exit .text._exit .text.fstat .text._fstat .text._fstat_r .text.isatty .text._isatty .text._isatty_r)
