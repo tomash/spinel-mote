@@ -22,6 +22,7 @@
 #   SPINEL_SRC=/path/to/spinel   spinel source tree (default vendor/spinel)
 #   RT_SUFFIX=-small             output dir build/rt-<target><suffix>
 #   RT_DEFS="-DSP_NO_ALLOC_REPORT ..."  extra -D flags for every member
+#   RT_OPT=-Os                   optimisation level (default -O2)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 IDF="${ESP_IDF:-$HOME/esp/esp-idf-v5.5}"
@@ -85,7 +86,7 @@ if [[ -z "$CROSS" || ! -x "$CROSS/bin/$GCC_NAME" ]]; then
   exit 1
 fi
 CC="$CROSS/bin/$GCC_NAME"
-AR="$CROSS/bin/$AR_NAME"
+AR="${RT_AR:-$CROSS/bin/$AR_NAME}"   # RT_AR: gcc-ar for LTO archives
 echo "CC  = $CC"
 echo "AR  = $AR"
 "$CC" --version | head -1
@@ -185,7 +186,7 @@ if [[ "$TARGET" == rp2350-* ]]; then
   SHIM_OVERLAY="-I$ROOT/shim/rp2350/include -DSP_SHIM_RP2350"
   PLAT_STUB="$ROOT/shim/rp2350/src/sp_rp2350_stub.c"
 fi
-CFLAGS_RT="-O2 -ffunction-sections -fdata-sections -ffp-contract=off \
+CFLAGS_RT="${RT_OPT:--O2} -ffunction-sections -fdata-sections -ffp-contract=off \
   -Wno-all \
   $ARCH_FLAGS \
   $SHIM_OVERLAY -I$SHIM/include -I$VENDOR/lib -I$VENDOR/lib/regexp -I$VENDOR/lib/regexp/shim \

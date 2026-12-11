@@ -1,0 +1,9 @@
+# WCH's USB ISP loader (CH32V2/V3 system bootloader): lets members of plugdev
+# run wchisp (flash the QT Py CH32V203) without sudo. And spinel-mote's USB
+# console on that board (pid.codes test id 1209:0001): keep ModemManager
+# from probing it, which would open the port and start the program.
+#   sudo cp tools/udev/61-spinel-mote-ch32.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload
+SUBSYSTEM=="usb", ATTRS{idVendor}=="4348", ATTRS{idProduct}=="55e0", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55e0", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", ENV{ID_MM_DEVICE_IGNORE}="1"

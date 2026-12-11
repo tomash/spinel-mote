@@ -1,0 +1,9 @@
+["alpha", "beta", "gamma", "delta"]
+4
+alpha-beta-gamma-delta
+["alpha", "beta", "gamma", "delta"]
+["a", "b", "", "c"]
+[]
+[1, 2, 3]
+["a\"b", "\n", "é"]
+can't modify frozen Array: ["x", "y"]
