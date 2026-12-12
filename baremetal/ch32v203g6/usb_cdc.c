@@ -10,6 +10,10 @@
  *        selfflash.c, which takes a new image, and its first byte is kept
  *        as a one-letter command for the halt loop)
  *   EP2  interrupt IN 0x82, 8 B (CDC notifications, never sent)
+ *   EP3  interrupt IN 0x83, 8 B: a boot keyboard (interface 2, HID), so a
+ *        program can type into the host while the console stays up;
+ *        usb_hid_key() sends one report. Build with -DUSB_NO_HID for the
+ *        console alone.
  *
  * Opening the port (DTR up) is what board_init waits for.
  *
@@ -39,7 +43,7 @@
 enum { DIS = 0, STALL = 1, NAK = 2, VALID = 3, KEEP = 4 };
 enum { T_BULK = 0, T_CTRL = 1, T_INTR = 3 };
 /* packet memory: the buffer table at 0, then the buffers */
-enum { EP0_RX = 0x40, EP0_TX = 0x80, EP1_RX = 0xC0, EP1_TX = 0x100, EP2_TX = 0x140 };
+enum { EP0_RX = 0x40, EP0_TX = 0x80, EP1_RX = 0xC0, EP1_TX = 0x100, EP2_TX = 0x140, EP3_TX = 0x148 };
 #define RX64 0x8400u            /* COUNTn_RX: BL_SIZE=1 (32-byte blocks), 2 blocks */
 
 uint32_t board_ticks(void);
@@ -51,12 +55,35 @@ void selfflash_reset(void);
 void usb_cdc_flush(void);
 void usb_cdc_write(const uint8_t *p, unsigned n);
 
+#ifdef USB_NO_HID
+#define DEV_CLASS 0x02, 0x00, 0x00              /* CDC */
+#define CFG_LEN 67
+#define N_IF 2
+#else
+#define DEV_CLASS 0xEF, 0x02, 0x01              /* composite with an interface association */
+#define CFG_LEN (67 + 8 + 25)
+#define N_IF 3
+#endif
 static const uint8_t dev_desc[18] = {
-  18, 1, 0x00, 0x02, 0x02, 0x00, 0x00, 64,
+  18, 1, 0x00, 0x02, DEV_CLASS, 64,
   USB_VID & 0xFF, USB_VID >> 8, USB_PID & 0xFF, USB_PID >> 8,
   0x00, 0x01, 1, 2, 3, 1 };
-static const uint8_t cfg_desc[67] = {
-  9, 2, 67, 0, 2, 1, 0, 0x80, 50,
+#ifndef USB_NO_HID
+/* boot keyboard: modifiers, a reserved byte, six key codes; no LED report */
+static const uint8_t hid_report[] = {
+  0x05, 0x01, 0x09, 0x06, 0xA1, 0x01,           /* Generic Desktop, Keyboard, Application */
+  0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00, 0x25, 0x01,
+  0x75, 0x01, 0x95, 0x08, 0x81, 0x02,           /* 8 modifier bits */
+  0x95, 0x01, 0x75, 0x08, 0x81, 0x01,           /* reserved byte */
+  0x95, 0x06, 0x75, 0x08, 0x15, 0x00, 0x25, 0x65,
+  0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x81, 0x00, /* 6 key codes */
+  0xC0 };
+#endif
+static const uint8_t cfg_desc[CFG_LEN] = {
+  9, 2, CFG_LEN, 0, N_IF, 1, 0, 0x80, 50,
+#ifndef USB_NO_HID
+  8, 11, 0, 2, 0x02, 0x02, 0x00, 0,             /* interface association: 0-1 are one CDC function */
+#endif
   9, 4, 0, 0, 1, 0x02, 0x02, 0x00, 0,           /* interface 0: CDC ACM, no AT protocol */
   5, 0x24, 0x00, 0x10, 0x01,                    /* header, CDC 1.10 */
   5, 0x24, 0x01, 0x00, 1,                       /* call management: data on interface 1 */
@@ -65,11 +92,17 @@ static const uint8_t cfg_desc[67] = {
   7, 5, 0x82, T_INTR, 8, 0, 255,
   9, 4, 1, 0, 2, 0x0A, 0x00, 0x00, 0,           /* interface 1: CDC data */
   7, 5, 0x01, 2, 64, 0, 0,                     /* bmAttributes 2 = bulk (the EPnR code differs) */
-  7, 5, 0x81, 2, 64, 0, 0 };
+  7, 5, 0x81, 2, 64, 0, 0,
+#ifndef USB_NO_HID
+  9, 4, 2, 0, 1, 0x03, 0x01, 0x01, 0,           /* interface 2: HID, boot, keyboard */
+  9, 0x21, 0x11, 0x01, 0, 1, 0x22, sizeof hid_report, 0,
+  7, 5, 0x83, T_INTR, 8, 0, 10,                 /* 10 ms */
+#endif
+};
 static const char *const str_ascii[3] = { "spinel-mote", "QT Py CH32V203", 0 };
 
 static uint8_t usb_cfg, usb_dtr, addr_pending, usb_addr, out_line_coding, flash_result;
-static volatile uint8_t tx_busy;
+static volatile uint8_t tx_busy, hid_busy;
 static uint8_t line_coding[7] = { 0x00, 0xC2, 0x01, 0x00, 0, 0, 8 };   /* 115200 8N1 */
 static const uint8_t *ep0_p;
 static uint16_t ep0_left;
@@ -136,7 +169,8 @@ static unsigned string_desc(unsigned idx) {
 static void ep1_ep2_init(void) {
   ep_init(1, T_BULK, NAK, VALID);
   ep_init(2, T_INTR, NAK, DIS);
-  tx_busy = 0;
+  ep_init(3, T_INTR, NAK, DIS);
+  tx_busy = 0; hid_busy = 0;
 }
 
 static void ep0_setup(void) {
@@ -150,6 +184,17 @@ static void ep0_setup(void) {
     else if (type == 2) ep0_send(cfg_desc, sizeof cfg_desc, len);
     else if (type == 3 && (n = string_desc(val & 0xFF))) ep0_send(sbuf, n, len);
     else goto stall;
+#ifndef USB_NO_HID
+  } else if (rt == 0x81 && rq == 6 && (val >> 8) == 0x22) {  /* the HID report descriptor */
+    ep0_send(hid_report, sizeof hid_report, len);
+  } else if (rt == 0x81 && rq == 6 && (val >> 8) == 0x21) {  /* the HID descriptor */
+    ep0_send(cfg_desc + 67 + 8 + 9, 9, len);
+  } else if (rt == 0x21 && (rq == 0x0A || rq == 0x0B)) {     /* SET_IDLE, SET_PROTOCOL: one report format */
+    ep0_ack();
+  } else if (rt == 0xA1 && rq == 0x01) {                     /* GET_REPORT: nothing pressed */
+    static const uint8_t none[8];
+    ep0_send(none, 8, len);
+#endif
   } else if (rt == 0x00 && rq == 5) {                        /* SET_ADDRESS: takes effect after the status stage */
     usb_addr = val & 0x7F; addr_pending = 1; ep0_ack();
   } else if (rt == 0x00 && rq == 9) {                        /* SET_CONFIGURATION */
@@ -198,10 +243,11 @@ static void usb_bus_reset(void) {
   PMAW(0) = EP0_TX; PMAW(2) = 0; PMAW(4) = EP0_RX; PMAW(6) = RX64;
   PMAW(8) = EP1_TX; PMAW(10) = 0; PMAW(12) = EP1_RX; PMAW(14) = RX64;
   PMAW(16) = EP2_TX; PMAW(18) = 0;
+  PMAW(24) = EP3_TX; PMAW(26) = 0;
   ep_init(0, T_CTRL, NAK, VALID);
   USB_DADDR = 0x80u;
   usb_cfg = usb_dtr = addr_pending = 0;
-  tx_busy = 0; txn = 0;
+  tx_busy = 0; hid_busy = 0; txn = 0;
   selfflash_reset();
 }
 
@@ -234,7 +280,7 @@ void usb_cdc_poll(void) {
           ep_stat(1, KEEP, VALID);
         }
       }
-      if (e & 0x0080u) { ep_clr_tx(n); if (n == 1) tx_busy = 0; }
+      if (e & 0x0080u) { ep_clr_tx(n); if (n == 1) tx_busy = 0; if (n == 3) hid_busy = 0; }
     }
   }
   if (flash_result) {                         /* a header for an image that can't fit; flash untouched */
@@ -286,3 +332,22 @@ void usb_cdc_putc(int c) {
   txb[txn++] = (uint8_t)c;
   if (txn == sizeof txb || c == '\n') usb_cdc_flush();
 }
+
+#ifndef USB_NO_HID
+/* one keyboard report: modifier bits (1 ctrl, 2 shift, 4 alt, 8 gui; right
+   hand << 4) and one key code (0: nothing). Waits up to 100 ms for the last
+   report to go out; 0 when sent, -1 when there is no host. */
+int usb_hid_key(int mod, int key) {
+  if (!usb_cfg) return -1;
+  for (uint32_t s = board_ticks(); hid_busy; ) {
+    usb_cdc_poll();
+    if (!usb_cfg || board_ticks() - s > board_hclk_mhz * 100000u) { hid_busy = 0; return -1; }
+  }
+  uint8_t r[8] = { (uint8_t)mod, 0, (uint8_t)key, 0, 0, 0, 0, 0 };
+  pma_write(EP3_TX, r, 8);
+  PMAW(26) = 8;
+  hid_busy = 1;
+  ep_stat(3, VALID, KEEP);
+  return 0;
+}
+#endif

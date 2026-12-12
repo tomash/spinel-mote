@@ -14,10 +14,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ $# -ge 1 ]] || { echo "usage: $0 app.rb ..." >&2; exit 1; }
+# USB_HID=0: the console alone, without the USB keyboard (usb_cdc.c)
+HIDF=""; [[ "${USB_HID:-1}" == 0 ]] && HIDF=" -DUSB_NO_HID"
 BIN="$(dirname "$(ls ~/.espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-gcc | tail -1)")"
 env SPINEL_SRC="${SPINEL_SRC:-$HOME/spinel-32k}" SPINEL_PRESET=tiny \
   SPINEL_FLAGS="--no-bigint --proc-arg-slots=16 --exceptions=abort" \
-  RT_DIR="${RT_DIR:-$ROOT/build/rt-riscv32imac-tiny-m}" APP_OPT="-Os -msave-restore" \
+  RT_DIR="${RT_DIR:-$ROOT/build/rt-riscv32imac-tiny-m}" APP_OPT="-Os -msave-restore$HIDF" \
   APP_DEFS="-I$ROOT/baremetal/include -DSP_NO_SLAB -DSP_NO_GC_PHASES -DSP_EXC_ABORT" \
   CRT0=baremetal/ch32v203g6/crt0.S LDSCRIPT=baremetal/ch32v203g6/ch32v203g6.ld \
   EXTRA_SRCS="baremetal/ch32v203g6/board.c baremetal/ch32v203g6/usb_cdc.c baremetal/ch32v203g6/selfflash.c baremetal/tinystdio.c baremetal/nopipe.c baremetal/udiv64.c" \
