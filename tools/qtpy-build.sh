@@ -20,7 +20,7 @@ env SPINEL_SRC="${SPINEL_SRC:-$HOME/spinel-32k}" SPINEL_PRESET=tiny \
   RT_DIR="${RT_DIR:-$ROOT/build/rt-riscv32imac-tiny-m}" APP_OPT="-Os -msave-restore" \
   APP_DEFS="-I$ROOT/baremetal/include -DSP_NO_SLAB -DSP_NO_GC_PHASES -DSP_EXC_ABORT" \
   CRT0=baremetal/ch32v203g6/crt0.S LDSCRIPT=baremetal/ch32v203g6/ch32v203g6.ld \
-  EXTRA_SRCS="baremetal/ch32v203g6/board.c baremetal/ch32v203g6/usb_cdc.c baremetal/ch32v203g6/selfflash.c baremetal/tinystdio.c baremetal/nopipe.c baremetal/udiv64.c" \
+  EXTRA_SRCS="baremetal/ch32v203g6/board.c baremetal/ch32v203g6/usb_cdc.c baremetal/ch32v203g6/selfflash.c baremetal/ch32v203g6/xflash.c baremetal/tinystdio.c baremetal/nopipe.c baremetal/udiv64.c" \
   LINK_FLAGS="-Wl,-z,muldefs" FLASH_KB=32 RAM_KB=10 TOP=8 \
   "$ROOT/tools/ch32-size.sh" "$@"
 mkdir -p "$ROOT/build/qtpy"
