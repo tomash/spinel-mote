@@ -119,6 +119,7 @@ static uint32_t skip;                           /* bytes of a refused image stil
 void selfflash_reset(void) { hn = 0; skip = 0; }
 
 int selfflash_rx(const uint8_t *p, unsigned n) {
+  int r = 0;
   for (; n; n--, p++) {
     if (skip) { skip--; continue; }
     uint8_t b = *p;
@@ -128,9 +129,11 @@ int selfflash_rx(const uint8_t *p, unsigned n) {
       hn = 0;
       uint32_t len = hdr[0] | hdr[1] << 8 | (uint32_t)hdr[2] << 16 | (uint32_t)hdr[3] << 24;
       uint32_t crc = hdr[4] | hdr[5] << 8 | (uint32_t)hdr[6] << 16 | (uint32_t)hdr[7] << 24;
-      if (len == 0 || len > FLASH_BYTES) { skip = len; return 2; }
+      /* refused: the rest of this packet is already the image, so it
+         counts toward the skip too */
+      if (len == 0 || len > FLASH_BYTES) { skip = len; r = 2; continue; }
       sf_ram_run(len, crc, p + 1, n - 1);
     }
   }
-  return 0;
+  return r;
 }
