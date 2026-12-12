@@ -53,8 +53,8 @@ def self_flash(port, image):
     s = serial.Serial(port, 115200, timeout=0.05)
     s.dtr = True
     time.sleep(0.1)
-    # the header alone first: a board that refuses it (TOOBIG) is sent
-    # nothing more, so the image never streams in as console input
+    # the header alone first: a board that refuses it (TOOBIG: an older
+    # self-flash with a smaller limit) is told nothing more
     s.write(b"SPNLFLSH" + struct.pack("<II", len(image), zlib.crc32(image)))
     s.flush()
     buf, end = b"", time.time() + 0.5
@@ -115,8 +115,9 @@ def isp_flash(binpath):
 
 def flash(binpath, force_isp=False):
     image = open(binpath, "rb").read()
-    if not image or len(image) > 32 * 1024:
-        sys.exit(f"{binpath}: {len(image)} B does not fit the 32 KB flash")
+    # 32 KB of zero-wait flash, then 32 KB of slow code (ch32v203g6-slow.ld)
+    if not image or len(image) > 64 * 1024:
+        sys.exit(f"{binpath}: {len(image)} B does not fit the 64 KB the program may use")
     port = None if force_isp or isp_present() else console_port()
     if port and self_flash(port, image):
         return

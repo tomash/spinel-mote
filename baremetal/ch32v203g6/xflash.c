@@ -1,14 +1,16 @@
 /* baremetal/ch32v203g6/xflash.c -- the CH32V203G6's flash past its 32 KB
- * zero-wait region, as a 192 KB store a program reads and writes.
+ * zero-wait region, as a 160 KB store a program reads and writes.
  *
  * The chip has 224 KB of flash (0x08000000-0x08037FFF; a read at 0x08038000
  * traps). The first 32 KB is the program, copied to fast memory at reset and
- * rewritten by selfflash.c. The other 192 KB is read in place, about 6x
- * slower than the first 32 KB for data, and selfflash.c never erases it: what
+ * rewritten by selfflash.c; the next 32 KB holds the program's slow code when
+ * it is linked with ch32v203g6-slow.ld (docs/slow-text.md). The other 160 KB
+ * is read in place, about 6x slower than the first 32 KB for data, and
+ * selfflash.c never erases it: what
  * a program stores here outlives the next image. docs/xflash.md has the
  * measurements.
  *
- * Offsets count from the start of the store (0x08008000), 0 to
+ * Offsets count from the start of the store (0x08010000), 0 to
  * XFLASH_SIZE - 1. The flash is erased and programmed a 256-byte page at a
  * time (WCH's fast mode), so a write reads each page it touches into RAM,
  * changes the bytes, erases the page and programs it back: a byte written
@@ -21,8 +23,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define XFLASH_BASE   0x08008000u
-#define XFLASH_SIZE   (192u * 1024u)
+#define XFLASH_BASE   0x08010000u       /* past 32 KB fast and 32 KB slow code */
+#define XFLASH_SIZE   (160u * 1024u)
 #define XFLASH_PAGE   256u
 #define XFLASH_ERASED 0xE339E339u
 

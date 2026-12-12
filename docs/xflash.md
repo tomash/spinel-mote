@@ -1,11 +1,12 @@
-# The QT Py's extra flash: a 192 KB store that outlives a reflash
+# The QT Py's extra flash: a 160 KB store that outlives a reflash
 
 The CH32V203G6 on the Adafruit QT Py is sold as a 32 KB part, but the die
 carries 224 KB of flash. The first 32 KB is the zero-wait region the
-program runs from. The other 192 KB is ordinary flash that a program can
-read, erase and write. Self-flash (`tools/qtpy-run.py`) rewrites only the
-first 32 KB, so whatever a program stores in the other 192 KB is still there
-after the next image. That makes it a place for settings, keymaps, tables
+program runs from. The next 32 KB holds the program's rarely run code when
+it is linked for that ([slow-text.md](slow-text.md)). The other 160 KB is
+ordinary flash that a program can read, erase and write. Self-flash
+(`tools/qtpy-run.py`) rewrites at most the first 64 KB, so whatever a program
+stores in the other 160 KB is still there after the next image. That makes it a place for settings, keymaps, tables
 and logs.
 
 ```ruby
@@ -22,7 +23,8 @@ XFlash.ints(0, 3)                 # => [1, 2, 3], after any number of reflashes
 | | |
 |---|---|
 | flash on the die | 224 KB: 0x08000000-0x08037FFF; a read at 0x08038000 traps (load access fault) |
-| the store | 192 KB: 0x08008000-0x08037FFF, store offsets 0 to 196 607 |
+| slow code | 32 KB: 0x08008000-0x0800FFFF ([slow-text.md](slow-text.md)) |
+| the store | 160 KB: 0x08010000-0x08037FFF, store offsets 0 to 163 839 |
 | flash-size register (ESIG FLACAP) | still says 32 |
 | erased flash reads | 0xE339E339 (not 0xFFFFFFFF) |
 | erase or write granule | a 256-byte page (WCH fast mode) |
@@ -41,9 +43,9 @@ which the chip runs from a zero-wait copy:
 
 So the store is for data. Reading 4 KB from it takes about 0.8 ms. Code can
 run from it, but only code that runs rarely should: a scan loop or an
-interrupt handler would be 17 to 38 times slower. Moving the runtime's cold
-code there (start-up, exception reports, inspect) to free room in the 32 KB
-would work. Nothing does that yet.
+interrupt handler would be 17 to 38 times slower. The runtime's cold code
+(start-up, exception reports, inspect) does run from the 32 KB before the
+store, to free room in the fast 32 KB: [slow-text.md](slow-text.md).
 
 ## The Ruby API
 
@@ -54,7 +56,7 @@ from the start of the store.
 
 | call | does |
 |---|---|
-| `XFlash.size`, `XFlash.page_size` | 196 608 and 256 |
+| `XFlash.size`, `XFlash.page_size` | 163 840 and 256 |
 | `XFlash.byte(off)` | one byte; -1 past the end |
 | `XFlash.int(off)` | a signed 32-bit little-endian word |
 | `XFlash.ints(off, n)` | n words as an Array |
@@ -129,13 +131,13 @@ tools/qtpy-run.py build/qtpy/xflash_keymap.bin       # boot 1, then 2, 3, ...
 ```
 
 `xflash_probe.rb` has its own flash code, so it measures the bare hardware.
-It overwrites the pages at store offsets 0, 1 KB, 96 KB and 191 KB, so run
-it only on a board whose store holds nothing you need.
+It overwrites two pages of the slow-code region (32 and 33 KB from
+0x08000000) and the pages at store offsets 64 KB and 159 KB. Build it
+without `SLOW_TIER`, and run it only on a board whose store holds nothing you
+need.
 
 ## Not done yet
 
-- Cold runtime code in the store, through a second flash region in
-  `ch32v203g6.ld`, with self-flash taught to write images over 32 KB.
 - Wear levelling: rotating a record through the pages so a frequently
   written value spreads its erases.
 - A check that it is safe to write while USB traffic is going on. Every

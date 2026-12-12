@@ -33,7 +33,7 @@ PRESET="${SPINEL_PRESET:-small}"
 FLAGS="${SPINEL_FLAGS:---no-bigint}"
 FLASH_KB="${FLASH_KB:-64}" RAM_KB="${RAM_KB:-20}" TOP="${TOP:-15}"
 BIN="$(dirname "$(ls ~/.espressif/tools/riscv32-esp-elf/*/riscv32-esp-elf/bin/riscv32-esp-elf-gcc | tail -1)")"
-CC="$BIN/riscv32-esp-elf-gcc" SIZE="$BIN/riscv32-esp-elf-size"
+CC="$BIN/riscv32-esp-elf-gcc" SIZE="$BIN/riscv32-esp-elf-size" OBJDUMP="$BIN/riscv32-esp-elf-objdump"
 ARCH="-march=rv32imac_zicsr_zifencei -mabi=ilp32"
 OUT="$ROOT/build/ch32"; mkdir -p "$OUT"
 [[ $# -gt 0 ]] || set -- "$ROOT/app/size/empty.rb" "$ROOT/app/ch32/blink.rb"
@@ -70,6 +70,15 @@ for rb in "$@"; do
     $1 ~ /^\.[st]?data/ { d += $2 } $1 ~ /^\.([st]?bss|noinit)/ { b += $2 }
     END { print d + 0, b + 0 }')
   text=$((tb + db - data))
+  # a slow region (ch32v203g6-slow.ld): .slow and .data's load copy sit
+  # past 0x8000 and count against its own 32 KB, not the fast flash
+  slow=$("$OBJDUMP" -h "$OUT/$b.elf" | awk '$2 ~ /^\.(slow|s?data)$/ && strtonum("0x"$5) >= 0x8000 && strtonum("0x"$5) < 0x20000 { s += strtonum("0x"$3) } END { print s + 0 }')
+  if [[ "$slow" -gt 0 ]]; then
+    # the slow script loads all of .data from there: the report's flash is
+    # text + data, so take .data's copy out of text along with .slow
+    text=$((text - slow))
+    echo "   slow flash: $slow B ($(awk "BEGIN{printf \"%.1f\", $slow/1024}") KB of 32, at 0x8000)"
+  fi
   python3 - "$OUT/$b.map" "$b" "$text" "$data" "$bss" "$FLASH_KB" "$RAM_KB" "$TOP" <<'EOF'
 import re, sys, collections
 mp, name, text, data, bss, fkb, rkb, top = sys.argv[1:]
