@@ -25,8 +25,10 @@
 
 /* inspect and formatting: what p, inspect, to_s and printf render. The
    console takes about 15 us a byte, so rendering 17x slower still keeps up */
-*(.text.sp_*inspect* .text.sp_mini_* .text.sp_flat_render .text.sp_w_* .text.sp_str_measure .text.sp_utf8_valid_len)
-*(.text.sp_int_to_s .text.sp_int_opt_to_s .text.tiny_vformat .text.vsnprintf .text.printf .text.sp_sprintf)
+*(.text.sp_*inspect* .text.sp_mini_* .text.sp_flat_render .text.sp_utf8_valid_len)
+*(.text.tiny_vformat .text.vsnprintf .text.printf .text.sp_sprintf)
+/* (Integer to String stays fast: string interpolation runs it, 7x slower
+   from here -- sp_w_*, sp_str_measure, sp_int_to_s and the d2 table) */
 
 /* start-up and exit: runs once */
 /* (the board's own start-up stays fast: it switches the clock to 48 MHz and
@@ -43,8 +45,8 @@
 *(.text.sp_nilbits_* .text.sp_IntArray_clr_nil .text.sp_nil_lo_up .text._realloc_r .text.realloc)
 
 /* constants: error and message strings, class-name and errno tables,
-   the two-digit table int formatting uses, the USB descriptors (read while
+   the USB descriptors (read while
    the host enumerates), function names for assert */
 *(.rodata.*.str1.* .rodata.str1.* .rodata.sp_class_to_s* .rodata.__func__*)
-*(.rodata.sp_bcls_* .rodata.SP_ERRNO_TAB .rodata.SP_EXC_HIER .rodata.d2 .rodata.d2.*)
+*(.rodata.sp_bcls_* .rodata.SP_ERRNO_TAB .rodata.SP_EXC_HIER)
 *(.rodata.cfg_desc .rodata.dev_desc .rodata.str_ascii .srodata.cfg_desc .srodata.dev_desc)

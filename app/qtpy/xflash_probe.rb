@@ -3,8 +3,9 @@
 # region, can it run code from it, and how fast (SysTick cycles). It has its
 # own flash code (not baremetal/ch32v203g6/xflash.c) so it measures the bare
 # hardware. It overwrites the pages at 32, 33, 128 and 223 KB from 0x08000000
-# (store offsets 0, 1 KB, 96 KB and 191 KB): keep it away from a board whose
-# store holds something you want.
+# (two in the slow-code region, and store offsets 64 KB and 159 KB): keep it
+# away from a board whose store holds something you want, and build it
+# without SLOW_TIER, since it writes over the slow code.
 module X
   ffi_source <<~C
     #include <stdint.h>

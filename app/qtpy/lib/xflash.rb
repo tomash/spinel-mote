@@ -1,4 +1,4 @@
-# app/qtpy/lib/xflash.rb -- the QT Py's 192 KB of extra flash from Ruby.
+# app/qtpy/lib/xflash.rb -- the QT Py's 160 KB of extra flash from Ruby.
 #
 #   require_relative "lib/xflash"
 #
@@ -7,7 +7,7 @@
 # store and write it in one call (write_ints, write_str) rather than a word at
 # a time: every page written is one erase, and a page lasts about 10 000.
 # The store survives reflashing (tools/qtpy-run.py rewrites only the first
-# 32 KB). docs/xflash.md has the details. The C side is
+# 64 KB: the program and its slow code). docs/xflash.md has the details. The C side is
 # baremetal/ch32v203g6/xflash.c.
 module XFlash
   ffi_source <<~C

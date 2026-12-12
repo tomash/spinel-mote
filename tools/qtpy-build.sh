@@ -16,8 +16,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [[ $# -ge 1 ]] || { echo "usage: $0 app.rb ..." >&2; exit 1; }
 # SLOW_TIER=a links cold code into the 32 KB of slow flash after the fast
 # 32 KB (baremetal/ch32v203g6/ch32v203g6-slow.ld, slow-cold.ld); b also
-# moves the collector and printf formatting (slow-warm.ld). Unset: one 32 KB
-# region, as before.
+# moves the collector and type dispatch (slow-warm.ld), which makes
+# allocating code 3-5x slower. Unset: one 32 KB region, as before.
+# docs/slow-text.md has the split and its timings.
 LDS=baremetal/ch32v203g6/ch32v203g6.ld LDX=""
 if [[ -n "${SLOW_TIER:-}" ]]; then
   mkdir -p "$ROOT/build/ch32"

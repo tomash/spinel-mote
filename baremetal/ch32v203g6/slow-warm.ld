@@ -2,8 +2,8 @@
    code that a program may run often, or not at all, depending on how it is
    written. Measured cold in a keyboard-shaped loop (docs/slow-text.md):
    - the collector: runs only under allocation pressure; a loop that
-     allocates nothing never collects, one that does pays 17-38x per
-     collection;
+     allocates nothing never collects, one that does runs 3-5x slower
+     overall (app/qtpy/slow_bench.rb);
    - type dispatch over boxed values (is_a?, case/when on classes, poly
      comparison): never in a program whose values have one type each. */
 *(.text.sp_gc_collect .text.sp_gc_mark .text.sp_gc_mark_* .text.sp_mark_* .text.sp_fin_* .text.sp_re_mark_globals)

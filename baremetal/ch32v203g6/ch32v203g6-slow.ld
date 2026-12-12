@@ -18,12 +18,16 @@ ENTRY(_start)
 __stack_size = DEFINED(__stack_size) ? __stack_size : 2048;
 SECTIONS {
   /* first, so its patterns claim their sections before .text's catch-all */
+  /* first, and in fast flash: the vectors, and the functions the slow
+     patterns would catch by name but that run on the happy path
+     (slow-keep.ld). ld places a section by the first statement it matches */
+  .text : { KEEP(*(.init)) INCLUDE slow-keep.ld } > FLASH
   .slow : {
     INCLUDE slow-cold.ld
     INCLUDE slow-tier.ld
     . = ALIGN(8);     /* .data's load copy follows: crt0 copies it a word at a time */
   } > SLOW AT > SLOWLD
-  .text : { KEEP(*(.init)) *(.text .text.*) *(.rodata .rodata.* .srodata .srodata.*) } > FLASH
+  .text.rest : { *(.text .text.*) *(.rodata .rodata.* .srodata .srodata.*) } > FLASH
   .init_array : { __init_array_start = .; KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*))) KEEP(*(.init_array .ctors)) __init_array_end = .; } > FLASH
   /* .data's load copy (with the self-flash writer, ~1 KB) is read once, at reset */
   .data : { . = ALIGN(4); __data_start = .; *(.data .data.* .sdata .sdata.*) . = ALIGN(4); __data_end = .; } > RAM AT > SLOWLD
