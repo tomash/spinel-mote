@@ -53,9 +53,18 @@ def self_flash(port, image):
     s = serial.Serial(port, 115200, timeout=0.05)
     s.dtr = True
     time.sleep(0.1)
-    s.write(b"SPNLFLSH" + struct.pack("<II", len(image), zlib.crc32(image)) + image)
+    # the header alone first: a board that refuses it (TOOBIG) is sent
+    # nothing more, so the image never streams in as console input
+    s.write(b"SPNLFLSH" + struct.pack("<II", len(image), zlib.crc32(image)))
     s.flush()
-    end, buf = time.time() + 90, b""
+    buf, end = b"", time.time() + 0.5
+    while time.time() < end and b"TOOBIG\r\n" not in buf:
+        buf += s.read(max(1, s.in_waiting))
+    if b"TOOBIG\r\n" in buf:
+        sys.exit("self-flash: the board refused the image as too big; nothing was written")
+    s.write(image)
+    s.flush()
+    end = time.time() + 90
     while time.time() < end:
         try:
             # only what has arrived: the board detaches ~50 ms after "OK", and

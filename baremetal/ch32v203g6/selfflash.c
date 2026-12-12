@@ -97,26 +97,40 @@ restart:
   for (;;) { }
 }
 
-static const char magic[8] = { 'S', 'P', 'N', 'L', 'F', 'L', 'S', 'H' };
+/* The header's 8-byte marker, kept out of the image as one byte run: every
+   image carries this file, and a byte array here would put "SPNLFLSH" in
+   the image's own bytes. When a header was refused (TOOBIG), the host's
+   image still streamed in as console input; a scanner that met the marker
+   inside it read the next bytes as a header and rewrote the flash with them
+   (it took a QT Py down). Two guards: the marker is stored XORed, and after
+   a refused header the scanner skips the length it named. */
+#define MAGIC_X 0x5Au
+static const uint8_t magic_x[8] = { 'S' ^ MAGIC_X, 'P' ^ MAGIC_X, 'N' ^ MAGIC_X, 'L' ^ MAGIC_X,
+                                    'F' ^ MAGIC_X, 'L' ^ MAGIC_X, 'S' ^ MAGIC_X, 'H' ^ MAGIC_X };
 static uint8_t hn, hdr[8];
+static uint32_t skip;                           /* bytes of a refused image still to pass by */
 
 /* console bytes from the host: plain console input passes by; the header
    hands over to sf_ram_run, which never returns. 2 when the header asks for
    an image that can't fit, else 0. */
-void selfflash_reset(void) { hn = 0; }
+void selfflash_reset(void) { hn = 0; skip = 0; }
 
 int selfflash_rx(const uint8_t *p, unsigned n) {
+  int r = 0;
   for (; n; n--, p++) {
+    if (skip) { skip--; continue; }
     uint8_t b = *p;
-    if (hn < 8) { hn = b == (uint8_t)magic[hn] ? hn + 1 : b == (uint8_t)magic[0]; continue; }
+    if (hn < 8) { hn = b == (uint8_t)(magic_x[hn] ^ MAGIC_X) ? hn + 1 : b == (uint8_t)(magic_x[0] ^ MAGIC_X); continue; }
     hdr[hn++ - 8] = b;
     if (hn == 16) {
       hn = 0;
       uint32_t len = hdr[0] | hdr[1] << 8 | (uint32_t)hdr[2] << 16 | (uint32_t)hdr[3] << 24;
       uint32_t crc = hdr[4] | hdr[5] << 8 | (uint32_t)hdr[6] << 16 | (uint32_t)hdr[7] << 24;
-      if (len == 0 || len > FLASH_BYTES) return 2;
+      /* refused: the rest of this packet is already the image, so it
+         counts toward the skip too */
+      if (len == 0 || len > FLASH_BYTES) { skip = len; r = 2; continue; }
       sf_ram_run(len, crc, p + 1, n - 1);
     }
   }
-  return 0;
+  return r;
 }
